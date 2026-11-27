@@ -12,8 +12,8 @@
 
 | | Orto 2.5 | **Orto 3.0** |
 |---|---|---|
-| Modelo base | EDGV 3.0 | **EDGV Topo 2.0 v0.20.0** (regerado 2026-09-30; antes 0.19.0, 0.18.0, 0.17.0, 0.14.0, 0.11.0 e 0.9.0) |
-| Versão | 2.5.4 | **3.0.5** |
+| Modelo base | EDGV 3.0 | **EDGV Topo 2.0 v0.20.1** (regerado 2026-11-27; antes 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.14.0, 0.11.0 e 0.9.0) |
+| Versão | 2.5.4 | **3.0.6** |
 | Classes temáticas | 27 | **25** (`pais`/`unidade_federacao` consolidados em `llp_limite_legal`) |
 | Classes auxiliares (`extension_classes`) | 24 | **26** (as 24 do 2.5 mais `delimitador_limite_legal` e `centroide_limite_legal`, rev 3.0.1) |
 | Domínios | 42 | **41** (rebaseados no Topo 2.0; `sigla_uf` sai com a UF) |
@@ -204,4 +204,16 @@ Banco existente na 3.0.4:
 ALTER TABLE edgv.edicao_texto_generico_p ADD COLUMN IF NOT EXISTS cor_buffer varchar(255), ADD COLUMN IF NOT EXISTS tamanho_buffer real;
 ALTER TABLE edgv.edicao_texto_generico_l ADD COLUMN IF NOT EXISTS cor_buffer varchar(255), ADD COLUMN IF NOT EXISTS tamanho_buffer real;
 UPDATE public.db_metadata SET dbimplversion = '3.0.5';
+```
+
+## 7.6 Rev 3.0.6 (2026-11-27): erros de digitação herdados da Topo 2.0
+
+Regerado sobre a Topo 2.0 v0.20.1, que corrige erros de digitação nos domínios (seção 1.9 do changelog da Topo 2.0). Dos domínios corrigidos, o Orto 3.0 só tem `tipo_elemento_hidrografico`: o código 18 passa de "Recife contiguo" a "Recife contíguo". Nenhum código, tabela ou restrição muda.
+
+Banco existente na 3.0.5:
+
+```sql
+SET client_encoding TO 'UTF8';  -- o texto tem acento: sem isto o psql no Windows grava em dobro
+UPDATE dominios.tipo_elemento_hidrografico SET code_name = 'Recife contíguo (18)' WHERE code = 18;
+UPDATE public.db_metadata SET dbimplversion = '3.0.6';
 ```

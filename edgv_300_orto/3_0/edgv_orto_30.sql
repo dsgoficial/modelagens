@@ -7,10 +7,10 @@ SET search_path TO pg_catalog,public,edgv,dominios;
 
 CREATE TABLE public.db_metadata(
 	 edgvversion varchar(50) NOT NULL DEFAULT 'EDGV Orto 3.0',
-	 dbimplversion varchar(50) NOT NULL DEFAULT '3.0.5',
+	 dbimplversion varchar(50) NOT NULL DEFAULT '3.0.6',
 	 CONSTRAINT edgvversioncheck CHECK (edgvversion = 'EDGV Orto 3.0')
 );
-INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Orto 3.0','3.0.5');
+INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Orto 3.0','3.0.6');
 
 CREATE TABLE dominios.tipo_obstaculo (
 	 code smallint NOT NULL,
@@ -502,7 +502,7 @@ INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (14,'Ban
 INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (15,'Banco de areia marítimo (15)');
 INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (16,'Banco de areia lacustre (16)');
 INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (17,'Banco de areia cordão arenoso (17)');
-INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (18,'Recife contiguo (18)');
+INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (18,'Recife contíguo (18)');
 INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (19,'Recife afastado (19)');
 INSERT INTO dominios.tipo_elemento_hidrografico (code,code_name) VALUES (9999,'A SER PREENCHIDO (9999)');
 

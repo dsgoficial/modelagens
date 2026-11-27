@@ -200,6 +200,27 @@ Fecha as quatro sobreposições de linha que o operador ainda desenhava. Em cada
 
 O incremento não toca autoria, datas nem gatilhos, e aplica-se também sobre um banco ainda na 0.18.0.
 
+### 1.9 Rev 0.20.1 (2026-11-27): erros de digitação nos domínios
+
+Só texto: nenhum código, tabela, coluna ou restrição muda, e os crosswalks casam por código, então nenhuma conversão muda de resultado.
+
+| Domínio | Código | Era | Passa a ser |
+|---------|--------|-----|-------------|
+| `tipo_edificacao` | 1022 | Ind - Industria de edição, ... | Ind - Indústria de edição, ... |
+| `tipo_edificacao` | 1030 | Ind - Fabriação de máquinas ... | Ind - Fabricação de máquinas ... |
+| `tipo_edificacao` | 1306 | Pub Civ - Produção ou pequisa pública | Pub Civ - Produção ou pesquisa pública |
+| `tipo_edificacao` | 1309 | Pub Civ - Assembléia legislativa | Pub Civ - Assembleia legislativa |
+| `tipo_edificacao` | 2430 | Aero - Serviço de Combate à incendios (SCI) | Aero - Serviço de Combate a incêndios (SCI) |
+| `tipo_edificacao` | 3002 | Seg – Posto policia militar | Seg – Posto polícia militar |
+| `tipo_elemento_hidrografico` | 18 | Recife contiguo | Recife contíguo |
+| `tipo_ocupacao_solo` | 204 | Campo/Quadra de pólo | Campo/Quadra de polo |
+| `tipo_ocupacao_solo` | 1609 | Estação de rádiosonda | Estação de radiossonda |
+| `tipo_ocupacao_solo` | 1601 a 1614 (`filter`) | Ponto de estacão de medição de fenômenos | Ponto de estação de medição de fenômenos |
+| `tipo_pto` | 2 | Referëncia de Nível – RN | Referência de Nível – RN |
+| `referencial_grav` | 1 | Postdam 1930 | Potsdam 1930 |
+
+Os mesmos erros seguem na EDGV 3.0 e na Topo 1.4, de onde vieram, e lá não foram corrigidos.
+
 ## 2. Novas tabelas
 
 ### `aux_elemento_viario_p`
@@ -607,7 +628,7 @@ Bug originado em `mastergen.py`: o gerador anexa `9999` aos valores do CHECK sem
 | Campo | 1.4 | 2.0 |
 |-------|-----|-----|
 | `edgvversion` | EDGV 3.0 Topo | EDGV Topo 2.0 |
-| `dbimplversion` | 1.4.4 | 0.20.0 |
+| `dbimplversion` | 1.4.4 | 0.20.1 |
 
 > Rev 2026-07-26: `dbimplversion` corrigido para 0.15.0. A tabela dizia 0.14.0
 > enquanto o `edgv_topo_20.sql` já gravava 0.15.0 desde as revisões do cemitério
@@ -1447,4 +1468,37 @@ ALTER TABLE edgv.infra_trecho_hidroviario_l DROP COLUMN IF EXISTS situacao_fisic
 
 UPDATE public.db_metadata SET dbimplversion = '0.20.0';
 ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '0.20.0';
+
+-- ===========================================
+-- Incremento 0.20.1 (2026-11-27)
+-- Erros de digitação nos domínios (seção 1.9). Só texto.
+-- ===========================================
+SET client_encoding TO 'UTF8';  -- o texto tem acento: sem isto o psql no Windows grava em dobro
+UPDATE dominios.referencial_grav SET code_name = 'Potsdam 1930 (1)' WHERE code = 1;
+UPDATE dominios.tipo_edificacao SET code_name = 'Ind - Indústria de edição, impressão e reprodução de gravações (1022)' WHERE code = 1022;
+UPDATE dominios.tipo_edificacao SET code_name = 'Ind - Fabricação de máquinas de escritório e equipamentos de informática (1030)' WHERE code = 1030;
+UPDATE dominios.tipo_edificacao SET code_name = 'Pub Civ - Produção ou pesquisa pública (1306)' WHERE code = 1306;
+UPDATE dominios.tipo_edificacao SET code_name = 'Pub Civ - Assembleia legislativa (1309)' WHERE code = 1309;
+UPDATE dominios.tipo_edificacao SET code_name = 'Aero - Serviço de Combate a incêndios (SCI) (2430)' WHERE code = 2430;
+UPDATE dominios.tipo_edificacao SET code_name = 'Seg – Posto polícia militar (3002)' WHERE code = 3002;
+UPDATE dominios.tipo_elemento_hidrografico SET code_name = 'Recife contíguo (18)' WHERE code = 18;
+UPDATE dominios.tipo_ocupacao_solo SET code_name = 'Campo/Quadra de polo (204)' WHERE code = 204;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1601;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1602;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1603;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1604;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1605;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1606;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1607;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1608;
+UPDATE dominios.tipo_ocupacao_solo SET code_name = 'Estação de radiossonda (1609)', filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1609;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1610;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1611;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1612;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1613;
+UPDATE dominios.tipo_ocupacao_solo SET filter = 'Ponto de estação de medição de fenômenos' WHERE code = 1614;
+UPDATE dominios.tipo_pto SET code_name = 'Referência de Nível – RN (2)' WHERE code = 2;
+
+UPDATE public.db_metadata SET dbimplversion = '0.20.1';
+ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '0.20.1';
 ```

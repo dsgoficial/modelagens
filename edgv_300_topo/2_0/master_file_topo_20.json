@@ -1,6 +1,6 @@
 {
   "modelo": "EDGV Topo 2.0",
-  "versao": "0.20.0",
+  "versao": "0.20.1",
   "schema_dados": "edgv",
   "schema_dominios": "dominios",
   "a_ser_preenchido": {
@@ -1302,7 +1302,7 @@
       "valores": [
         {
           "code": 1,
-          "value": "Postdam 1930",
+          "value": "Potsdam 1930",
           "descricao": "Sistema Gravimétrico de Potsdam (1930), referência internacional antiga, hoje superada."
         },
         {
@@ -2186,7 +2186,7 @@
         },
         {
           "code": 1022,
-          "value": "Ind - Industria de edição, impressão e reprodução de gravações",
+          "value": "Ind - Indústria de edição, impressão e reprodução de gravações",
           "valor_filtro": "Edificação industrial",
           "descricao": "Indústria: edição, impressão e reprodução de gravações."
         },
@@ -2234,7 +2234,7 @@
         },
         {
           "code": 1030,
-          "value": "Ind - Fabriação de máquinas de escritório e equipamentos de informática",
+          "value": "Ind - Fabricação de máquinas de escritório e equipamentos de informática",
           "valor_filtro": "Edificação industrial",
           "descricao": "Indústria: máquinas de escritório e equipamentos de informática."
         },
@@ -2396,7 +2396,7 @@
         },
         {
           "code": 1306,
-          "value": "Pub Civ - Produção ou pequisa pública",
+          "value": "Pub Civ - Produção ou pesquisa pública",
           "valor_filtro": "Edificação pública civil",
           "descricao": "Público civil: órgão de produção ou pesquisa pública."
         },
@@ -2414,7 +2414,7 @@
         },
         {
           "code": 1309,
-          "value": "Pub Civ - Assembléia legislativa",
+          "value": "Pub Civ - Assembleia legislativa",
           "valor_filtro": "Edificação pública civil",
           "descricao": "Público civil: assembleia legislativa (legislativo estadual)."
         },
@@ -2696,7 +2696,7 @@
         },
         {
           "code": 2430,
-          "value": "Aero - Serviço de Combate à incendios (SCI)",
+          "value": "Aero - Serviço de Combate a incêndios (SCI)",
           "valor_filtro": "Edificação aeroportuária",
           "descricao": "Aeroportuário: seção de combate a incêndio (SCI)."
         },
@@ -2792,7 +2792,7 @@
         },
         {
           "code": 3002,
-          "value": "Seg – Posto policia militar",
+          "value": "Seg – Posto polícia militar",
           "valor_filtro": "Edificação de segurança pública",
           "descricao": "Segurança: posto da Polícia Militar."
         },
@@ -3115,7 +3115,7 @@
         },
         {
           "code": 18,
-          "value": "Recife contiguo",
+          "value": "Recife contíguo",
           "descricao": "Recife contíguo: recife ligado à costa, formando barreira colada à orla."
         },
         {
@@ -4023,7 +4023,7 @@
         },
         {
           "code": 204,
-          "value": "Campo/Quadra de pólo",
+          "value": "Campo/Quadra de polo",
           "valor_filtro": "Campo ou quadra",
           "descricao": "Campo de polo (esporte equestre em grande gramado)."
         },
@@ -4228,85 +4228,85 @@
         {
           "code": 1601,
           "value": "Estação climatológica principal",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação climatológica principal: observação meteorológica completa e contínua."
         },
         {
           "code": 1602,
           "value": "Estação climatológica auxiliar",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação climatológica auxiliar: observação meteorológica reduzida."
         },
         {
           "code": 1603,
           "value": "Estação agroclimatológica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação agroclimatológica: dados climáticos voltados à agricultura."
         },
         {
           "code": 1604,
           "value": "Estação pluviométrica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação pluviométrica: mede a chuva."
         },
         {
           "code": 1605,
           "value": "Estação eólica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação eólica: mede o vento."
         },
         {
           "code": 1606,
           "value": "Estação evaporimétrica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação evaporimétrica: mede a evaporação."
         },
         {
           "code": 1607,
           "value": "Estação solarimétrica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação solarimétrica: mede a radiação solar."
         },
         {
           "code": 1608,
           "value": "Estação de radar meteorológico",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação de radar meteorológico."
         },
         {
           "code": 1609,
-          "value": "Estação de rádiosonda",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "value": "Estação de radiossonda",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação de radiossonda: sondagem vertical da atmosfera por balão."
         },
         {
           "code": 1610,
           "value": "Estação fluviométrica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação fluviométrica: mede o nível e a vazão de rio."
         },
         {
           "code": 1611,
           "value": "Estação maregráfica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação maregráfica: registra a maré."
         },
         {
           "code": 1612,
           "value": "Estação mares terrestres - crosta",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação de marés terrestres: mede a deformação da crosta."
         },
         {
           "code": 1613,
           "value": "Estação Metero-maregráfica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação meteo-maregráfica: combina dados meteorológicos e de maré."
         },
         {
           "code": 1614,
           "value": "Estação Hidrológica",
-          "valor_filtro": "Ponto de estacão de medição de fenômenos",
+          "valor_filtro": "Ponto de estação de medição de fenômenos",
           "descricao": "Estação hidrológica: monitora o ciclo da água."
         },
         {
@@ -4366,7 +4366,7 @@
         },
         {
           "code": 2,
-          "value": "Referëncia de Nível – RN",
+          "value": "Referência de Nível – RN",
           "descricao": "Referência de Nível (RN) da rede de nivelamento geométrico, que transporta altitude de precisão; dá altimetria, não posição horizontal."
         },
         {
