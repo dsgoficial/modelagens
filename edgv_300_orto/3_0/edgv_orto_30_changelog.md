@@ -13,7 +13,7 @@
 | | Orto 2.5 | **Orto 3.0** |
 |---|---|---|
 | Modelo base | EDGV 3.0 | **EDGV Topo 2.0 v0.20.0** (regerado 2026-09-30; antes 0.19.0, 0.18.0, 0.17.0, 0.14.0, 0.11.0 e 0.9.0) |
-| Versão | 2.5.4 | **3.0.4** |
+| Versão | 2.5.4 | **3.0.5** |
 | Classes temáticas | 27 | **25** (`pais`/`unidade_federacao` consolidados em `llp_limite_legal`) |
 | Classes auxiliares (`extension_classes`) | 24 | **26** (as 24 do 2.5 mais `delimitador_limite_legal` e `centroide_limite_legal`, rev 3.0.1) |
 | Domínios | 42 | **41** (rebaseados no Topo 2.0; `sigla_uf` sai com a UF) |
@@ -75,6 +75,11 @@ As 5 classes separadas e a `edicao_articulacao_imagem` (sem contraparte no Topo
 2.0) vêm do Orto 2.5. Dois flags cartográficos exclusivos do Orto 2.5
 (`massa_dagua.apresentar_simbologia`, `limite_legal.visivel`) não têm equivalente
 no Topo 2.0 e não foram introduzidos.
+
+A exceção ao "atributos integrais do Topo 2.0" é o halo do texto: desde a 3.0.5,
+`edicao_texto_generico` (ponto e linha) traz `cor_buffer` e `tamanho_buffer`,
+copiados do Orto 2.5, porque a carta ortoimagem põe buffer no texto sobre a imagem
+e a topográfica não. A lista fica em `ATRIBUTOS_PROPRIOS_ORTO` no gerador.
 
 ## 5. Estrutura de arquivos
 
@@ -184,3 +189,19 @@ Regerado sobre a Topo 2.0 v0.20.0. Justificativa na seção 1.8 do changelog da 
 | `tipo_elemento_viario` 601, 602, 701 e 702, e o 23 (Terra) no material do elemento viário | barragem, dique, corte e aterro sob a via ou a ferrovia viram atributo do trecho |
 
 Banco existente na 3.0.3: aplique o incremento 0.20.0 da seção 8 do changelog da Topo 2.0, sem as linhas de `llp_delimitacao_fisica_l` e de `infra_trecho_hidroviario_l` (classes que o Orto não tem) e sem as de `db_metadata`; o fecho é `UPDATE public.db_metadata SET dbimplversion = '3.0.4'`.
+
+## 7.5 Rev 3.0.5 (2026-11-27): o halo do texto volta ao modelo
+
+A 3.0.0 rebaseou `edicao_texto_generico` no Topo 2.0 e perdeu `cor_buffer` e `tamanho_buffer`, que o Orto 2.5 tinha. As ferramentas de rótulo do Ferramentas de Edição (branch qgis4, 2.3.16), com o produto "Carta Ortoimagem" selecionado, exigem `tamanho_buffer` e gravam `cor_buffer`: sem os dois, abortam com "Campo 'tamanho_buffer' não encontrado" (`createLakeLabel`, `createRiverLabel`, `createRoadLabel`, `createApproximateLabel`, `createBorderLabel` e `labelHandler`), e os QML de `edicao_texto_generico` da `orthoMap/3_0` leem `cor_buffer`. Os dois campos voltam verbatim do Orto 2.5, só no Orto; a Topo 2.0 não muda.
+
+| Mudança | Efeito no Orto 3.0 |
+|---|---|
+| `cor_buffer` (varchar(255)) e `tamanho_buffer` (real) em `edicao_texto_generico_p` e `_l` | as ferramentas de rótulo voltam a funcionar na carta ortoimagem; a conversão 2.5 -> 3.0 deixa de perder os dois |
+
+Banco existente na 3.0.4:
+
+```sql
+ALTER TABLE edgv.edicao_texto_generico_p ADD COLUMN IF NOT EXISTS cor_buffer varchar(255), ADD COLUMN IF NOT EXISTS tamanho_buffer real;
+ALTER TABLE edgv.edicao_texto_generico_l ADD COLUMN IF NOT EXISTS cor_buffer varchar(255), ADD COLUMN IF NOT EXISTS tamanho_buffer real;
+UPDATE public.db_metadata SET dbimplversion = '3.0.5';
+```

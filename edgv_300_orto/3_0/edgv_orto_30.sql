@@ -7,10 +7,10 @@ SET search_path TO pg_catalog,public,edgv,dominios;
 
 CREATE TABLE public.db_metadata(
 	 edgvversion varchar(50) NOT NULL DEFAULT 'EDGV Orto 3.0',
-	 dbimplversion varchar(50) NOT NULL DEFAULT '3.0.4',
+	 dbimplversion varchar(50) NOT NULL DEFAULT '3.0.5',
 	 CONSTRAINT edgvversioncheck CHECK (edgvversion = 'EDGV Orto 3.0')
 );
-INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Orto 3.0','3.0.4');
+INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Orto 3.0','3.0.5');
 
 CREATE TABLE dominios.tipo_obstaculo (
 	 code smallint NOT NULL,
@@ -3410,6 +3410,8 @@ CREATE TABLE edgv.edicao_texto_generico_p(
 	 cor varchar(255),
 	 id_feicao_origem uuid,
 	 classe_feicao_origem varchar(255),
+	 cor_buffer varchar(255),
+	 tamanho_buffer real,
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
 	 CONSTRAINT edicao_texto_generico_p_pk PRIMARY KEY (id)
@@ -3435,6 +3437,8 @@ CREATE TABLE edgv.edicao_texto_generico_l(
 	 cor varchar(255),
 	 id_feicao_origem uuid,
 	 classe_feicao_origem varchar(255),
+	 cor_buffer varchar(255),
+	 tamanho_buffer real,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT edicao_texto_generico_l_pk PRIMARY KEY (id)

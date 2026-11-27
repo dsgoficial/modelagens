@@ -32,7 +32,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 TOPO_MASTER = os.path.join(ROOT, "edgv_300_topo", "2_0", "master_file_topo_20.json")
 ORTO25_MASTER = os.path.join(ROOT, "edgv_300_orto", "2_5", "master_file_300_orto_25.json")
 
-VERSAO_ORTO = "3.0.4"
+VERSAO_ORTO = "3.0.5"
 VERSAO_TOPO = "0.20.0"
 VERSAO_ORTO25 = "2.5.4"
 
@@ -62,6 +62,15 @@ CONSOLIDA_LL = {
 # construi-lo por delimitador e centroide; sem o par, o orto nao o constroi.
 # Nao tem origem no Orto 2.5, entao fica fora da conversao 2.5 -> 3.0.
 EXT_NOVAS_DO_TOPO = ["delimitador_limite_legal", "centroide_limite_legal"]
+
+# Atributos proprios do produto orto em classe que vem do Topo 2.0. A carta
+# ortoimagem poe halo (buffer) no texto sobre a imagem, e a topografica nao:
+# as ferramentas de rotulo do Ferramentas de Edicao (branch qgis4), com o
+# produto "Carta Ortoimagem", exigem tamanho_buffer e gravam cor_buffer, e
+# abortam sem eles. Copiados verbatim do Orto 2.5 (rev 3.0.5).
+ATRIBUTOS_PROPRIOS_ORTO = {
+    "edicao_texto_generico": ["cor_buffer", "tamanho_buffer"],
+}
 
 # Classes auxiliares proprias do produto orto, sem fonte no Topo 2.0.
 ORTO_ONLY_EXT = {
@@ -160,6 +169,17 @@ def main():
         if k not in topo_ext:
             raise SystemExit(f"{k} ausente no master do Topo 2.0: o Topo e anterior a 0.17.0?")
         out_ext.append(clone(topo_ext[k]))
+
+    # ---- atributos proprios do orto em classe vinda do Topo (verbatim do 2.5) ----
+    orto25_defs = {key(c): {a["nome"]: a for a in c.get("atributos", [])}
+                   for grp in ("classes", "extension_classes") for c in orto25.get(grp, [])}
+    for c in out_classes + out_ext:
+        for nome in ATRIBUTOS_PROPRIOS_ORTO.get(key(c), []):
+            if nome in {a["nome"] for a in c.get("atributos", [])}:
+                continue
+            if nome not in orto25_defs.get(key(c), {}):
+                raise SystemExit(f"{key(c)}.{nome} ausente no master do Orto 2.5")
+            c["atributos"].append(clone(orto25_defs[key(c)][nome]))
 
     # ---- atributos do Orto 2.5 sem destino no Orto 3.0 ----
     # Nas classes comuns rebaseadas no Topo 2.0, atributos que o 2.5 tinha e o
