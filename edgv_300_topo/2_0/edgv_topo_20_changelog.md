@@ -219,7 +219,7 @@ Só texto: nenhum código, tabela, coluna ou restrição muda, e os crosswalks c
 | `tipo_pto` | 2 | Referëncia de Nível – RN | Referência de Nível – RN |
 | `referencial_grav` | 1 | Postdam 1930 | Potsdam 1930 |
 
-Os mesmos erros seguem na EDGV 3.0 e na Topo 1.4, de onde vieram, e lá não foram corrigidos.
+Os mesmos erros seguem na Topo 1.4, de onde a 2.0 os herdou, e lá não foram corrigidos (o `estacão` do `filter` também na Topo 1.3 e no multiescala legados). A EDGV 3.0 grafa certo onde tem o valor ("Potsdam 1930", "Radiossonda - RS").
 
 ## 2. Novas tabelas
 
