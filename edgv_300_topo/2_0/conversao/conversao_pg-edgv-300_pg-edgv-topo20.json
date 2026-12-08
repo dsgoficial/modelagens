@@ -1,12 +1,12 @@
 {
   "metadados": {
-    "versao_arquivo": "0.9.0",
+    "versao_arquivo": "1.0.0",
     "modelo_A": "EDGV 3.0",
-    "versao_modelo_A": "1.1.3",
+    "versao_modelo_A": "1.1.7",
     "modelo_B": "EDGV Topo 2.0",
-    "versao_modelo_B": "0.11.0"
+    "versao_modelo_B": "1.0.0"
   },
-  "__comment": "UTF-8. Conversao EDGV 3.0 completa para EDGV Topo 2.0 v0.11. Rev 0.10.0: llp_pais_a e llp_unidade_federacao_a removidas; Pais/UF consolidados em llp_limite_legal_a (tipo=1/2); mapeamentos legados lml_pais->llp_pais e lml_unidade_federacao->llp_unidade_federacao removidos. Rev 0.11.0 (cobertura continental): Vegetacao arbustiva (1200) <-> veg_campo com classificacaoporte=2 (par novo, SEM PERDA; par campo existente ganhou filtro_A porte!=2); crosta salina/salar (1005) -> rel_terreno_exposto tipoterrexp=0 (direcional B=>A, com perda); vulcao/cratera (24/25) sem alvo na 3.0 (nao convertem). ATENCAO: regras da 0.11.0 aplicadas a mao, ainda a VALIDAR com o conversor real (converter-modelagens) com dado de teste.",
+  "__comment": "UTF-8. Conversão EDGV 3.0 1.1.7 <-> EDGV Topo 2.0 1.0.0. Rev 0.10.0: llp_pais_a e llp_unidade_federacao_a removidas; País/UF consolidados em llp_limite_legal_a (tipo=1/2); mapeamentos legados lml_pais->llp_pais e lml_unidade_federacao->llp_unidade_federacao removidos. Rev 0.11.0 (cobertura continental): Vegetação arbustiva (1200) <-> veg_campo com classificacaoporte=2 (par novo, SEM PERDA; par campo existente ganhou filtro_A porte!=2); crosta salina/salar (1005) -> rel_terreno_exposto tipoterrexp=0 (direcional B=>A, com perda). Arquivo 1.0.0 (2026-12-07): sentido B=>A (Topo 2.0 -> EDGV 3.0, CDGV Topo para o BDGEx) consertado e provado com o FeatureConverter do conversor sobre feições sintéticas, com varredura de todo tipo de toda classe temática Topo pelo master file e regressão do A=>B sem diferença. Classe EDGV 3.0 com várias origens tem filtro_B (limite legal, praça, largo, jardim, trecho de comunicação); o conversor ignora geom_A/geom_B, e a geometria vai no filtro por $GEOM_TYPE. Regra só de um sentido declara 'sentido'; tradução muitos-para-um também. Vulcão e cratera (24/25) vão a rel_elemento_fisiografico_natural com tipoelemnat 99. O que a Topo 2.0 tem e a EDGV 3.0 não recebe está em edgv_300_sem_correspondencia.md, seção do sentido B=>A.",
   "schema_A": "edgv",
   "schema_B": "edgv",
   "afixo_geom_A": {
@@ -904,6 +904,22 @@
           {
             "nome_atributo": "tipo",
             "valor": 3
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2602
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2603
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2604
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2605
           }
         ]
       },
@@ -2933,6 +2949,45 @@
       "mapeamento_atributos": []
     },
     {
+      "__comment": "veg_veg_cultivada <- cobter_vegetacao | Cultivo, irrigação desconhecida (195), só B=>A: lavoura e terreno desconhecidos (decisão do chefe da DGEO, 2026-11-26)",
+      "classe_A": "veg_veg_cultivada",
+      "classe_B": "cobter_vegetacao",
+      "atributos_default_B": [
+        {
+          "nome_atributo": "tipo",
+          "valor": 195
+        }
+      ],
+      "filtro_B": {
+        "nome_atributo": "tipo",
+        "valor": 195
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "classificacaoporte",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "terreno",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "finalidade",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "cultivopredominante",
+          "valor": 96
+        },
+        {
+          "nome_atributo": "tipolavoura",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [],
+      "sentido": "B=>A"
+    },
+    {
       "__comment": "veg_veg_cultivada <-> cobter_vegetacao | pastagem cultivada",
       "classe_A": "veg_veg_cultivada",
       "classe_B": "cobter_vegetacao",
@@ -4580,6 +4635,14 @@
           {
             "nome_atributo": "tipo",
             "valor": 2502
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2504
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2505
           }
         ]
       },
@@ -4680,6 +4743,16 @@
             {
               "valor_A": 35,
               "valor_B": 2502
+            },
+            {
+              "valor_A": 27,
+              "valor_B": 2504,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 27,
+              "valor_B": 2505,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -5259,6 +5332,14 @@
           {
             "nome_atributo": "tipo",
             "valor": 1398
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 3010
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 3012
           }
         ]
       },
@@ -5380,6 +5461,16 @@
             {
               "valor_A": 99,
               "valor_B": 1398
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 3010,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 3012,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -5420,6 +5511,10 @@
           {
             "nome_atributo": "tipo",
             "valor": 1798
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2503
           }
         ]
       },
@@ -5541,6 +5636,11 @@
             {
               "valor_A": 99,
               "valor_B": 1798
+            },
+            {
+              "valor_A": 25,
+              "valor_B": 2503,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -5641,6 +5741,14 @@
           {
             "nome_atributo": "tipo",
             "valor": 105
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 106
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 107
           }
         ]
       },
@@ -5713,6 +5821,16 @@
             {
               "valor_A": 5,
               "valor_B": 105
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 106,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 107,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -5762,7 +5880,7 @@
       "atributos_default_B": []
     },
     {
-      "__comment": "lml_nome_local <-> llp_localidade | nome local",
+      "__comment": "lml_nome_local <-> llp_localidade | nome local e bairro (11, só B=>A); só ponto",
       "classe_A": "lml_nome_local",
       "classe_B": "llp_localidade",
       "atributos_default_B": [
@@ -5772,20 +5890,52 @@
         }
       ],
       "filtro_B": {
-        "nome_atributo": "tipo",
-        "valor": 8
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 8
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 11
+              }
+            ]
+          }
+        ]
       },
       "mapeamento_atributos": []
     },
     {
-      "__comment": "lml_posic_geo_localidade <-> llp_localidade",
+      "__comment": "lml_posic_geo_localidade <-> llp_localidade | só ponto; aldeia indígena (9) e comunidade quilombola (10) viram Outros aglomerados rurais (3) no B=>A",
       "classe_A": "lml_posic_geo_localidade",
       "classe_B": "llp_localidade",
       "filtro_B": {
-        "$not": {
-          "nome_atributo": "tipo",
-          "valor": 8
-        }
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$not": {
+              "$or": [
+                {
+                  "nome_atributo": "tipo",
+                  "valor": 8
+                },
+                {
+                  "nome_atributo": "tipo",
+                  "valor": 11
+                }
+              ]
+            }
+          }
+        ]
       },
       "mapeamento_atributos": [
         {
@@ -5828,6 +5978,16 @@
               "valor_A": 0,
               "valor_B": 9999,
               "sentido": "A=>B"
+            },
+            {
+              "valor_A": 3,
+              "valor_B": 9,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 3,
+              "valor_B": 10,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -6221,6 +6381,21 @@
               "valor": 4
             }
           ]
+        },
+        {
+          "sentido": "B=>A",
+          "tupla_A": [
+            {
+              "nome_atributo": "navegavel",
+              "valor": 1
+            }
+          ],
+          "tupla_B": [
+            {
+              "nome_atributo": "hidrovia",
+              "valor": 1
+            }
+          ]
         }
       ],
       "mapeamento_atributos": []
@@ -6444,6 +6619,11 @@
               "valor_A": 0,
               "valor_B": 9999,
               "sentido": "A=>B"
+            },
+            {
+              "valor_A": 5,
+              "valor_B": 7,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -6711,6 +6891,10 @@
           {
             "nome_atributo": "tipo",
             "valor": 204
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 205
           }
         ]
       },
@@ -6763,6 +6947,11 @@
               "valor_A": 0,
               "valor_B": 9999,
               "sentido": "A=>B"
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 205,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -7255,7 +7444,7 @@
       "mapeamento_atributos": []
     },
     {
-      "__comment": "lml_terra_publica <-> llp_limite_especial",
+      "__comment": "lml_terra_publica <-> llp_limite_especial | B=>A: Assentamento rural (4) vira Terra Pública (decisão do chefe da DGEO, 2026-11-26); o A=>B segue gravando 36",
       "classe_A": "lml_terra_publica",
       "classe_B": "llp_limite_especial",
       "atributos_default_B": [
@@ -7266,7 +7455,7 @@
       ],
       "filtro_B": {
         "nome_atributo": "tipo",
-        "valor": 36
+        "valor": 4
       },
       "atributos_default_A": [
         {
@@ -7363,11 +7552,23 @@
             },
             {
               "valor_A": 5,
-              "valor_B": 29
+              "valor_B": 29,
+              "sentido": "A=>B"
             },
             {
               "valor_A": 5,
-              "valor_B": 30
+              "valor_B": 30,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 6,
+              "valor_B": 29,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 7,
+              "valor_B": 30,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -8396,6 +8597,26 @@
           {
             "nome_atributo": "tipo",
             "valor": 498
+          },
+          {
+            "$and": [
+              {
+                "nome_atributo": "$GEOM_TYPE",
+                "valor": "LINESTRING"
+              },
+              {
+                "$or": [
+                  {
+                    "nome_atributo": "tipo",
+                    "valor": 410
+                  },
+                  {
+                    "nome_atributo": "tipo",
+                    "valor": 411
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -8415,6 +8636,16 @@
             {
               "valor_A": 6,
               "valor_B": 406
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 410,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 411,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -8437,8 +8668,20 @@
       "classe_A": "enc_termeletrica",
       "classe_B": "infra_elemento_energia",
       "filtro_B": {
-        "nome_atributo": "tipo",
-        "valor": 409
+        "$or": [
+          {
+            "nome_atributo": "tipo",
+            "valor": 409
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 410
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 411
+          }
+        ]
       },
       "atributos_default_A": [
         {
@@ -8460,7 +8703,24 @@
           "valor": 3
         }
       ],
-      "mapeamento_atributos": []
+      "mapeamento_atributos": [
+        {
+          "attr_A": "tipocombustivel",
+          "attr_B": "tipo",
+          "traducao": [
+            {
+              "valor_A": 1,
+              "valor_B": 410,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 7,
+              "valor_B": 411,
+              "sentido": "B=>A"
+            }
+          ]
+        }
+      ]
     },
     {
       "__comment": "enc_central_geradora_eolica <-> infra_elemento_energia | estação geradora eólica",
@@ -8935,7 +9195,18 @@
           "traducao": [
             {
               "valor_A": 15,
-              "valor_B": 19
+              "valor_B": 19,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 20,
+              "valor_B": 19,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 15,
+              "valor_B": 20,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -9071,6 +9342,14 @@
           {
             "nome_atributo": "tipo",
             "valor": 18
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 24
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 25
           }
         ]
       },
@@ -9150,6 +9429,16 @@
             {
               "valor_A": 9999,
               "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 24,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 25,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -9287,14 +9576,24 @@
       "classe_A": "hid_recife",
       "classe_B": "elemnat_elemento_hidrografico",
       "filtro_B": {
-        "$or": [
+        "$and": [
           {
-            "nome_atributo": "tipo",
-            "valor": 18
+            "$not": {
+              "nome_atributo": "$GEOM_TYPE",
+              "valor": "LINESTRING"
+            }
           },
           {
-            "nome_atributo": "tipo",
-            "valor": 19
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 18
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 19
+              }
+            ]
           }
         ]
       },
@@ -9738,6 +10037,10 @@
           {
             "nome_atributo": "tipo",
             "valor": 105
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 100
           }
         ]
       },
@@ -9769,6 +10072,11 @@
             {
               "valor_A": 5,
               "valor_B": 105
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 100,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -11428,11 +11736,13 @@
             },
             {
               "valor_A": 8,
-              "valor_B": 608
+              "valor_B": 608,
+              "sentido": "A=>B"
             },
             {
               "valor_A": 9,
-              "valor_B": 609
+              "valor_B": 609,
+              "sentido": "A=>B"
             },
             {
               "valor_A": 10,
@@ -11441,6 +11751,16 @@
             {
               "valor_A": 99,
               "valor_B": 698
+            },
+            {
+              "valor_A": 9,
+              "valor_B": 608,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 8,
+              "valor_B": 609,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -11645,6 +11965,11 @@
             {
               "valor_A": 99,
               "valor_B": 2298
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 2214,
+              "sentido": "B=>A"
             }
           ]
         },
@@ -11776,8 +12101,16 @@
       "classe_A": "edf_edif_desenv_social",
       "classe_B": "constr_edificacao",
       "filtro_B": {
-        "nome_atributo": "tipo",
-        "valor": 2101
+        "$or": [
+          {
+            "nome_atributo": "tipo",
+            "valor": 2101
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2102
+          }
+        ]
       },
       "atributos_default_A": [
         {
@@ -11942,6 +12275,14 @@
           {
             "nome_atributo": "tipo",
             "valor": 3098
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 3009
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 3011
           }
         ]
       },
@@ -12012,7 +12353,13 @@
             },
             {
               "valor_A": 0,
-              "valor_B": 3098
+              "valor_B": 3098,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 1,
+              "valor_B": 3098,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -12022,7 +12369,24 @@
           "nome_atributo": "matconstr",
           "valor": 23
         }
-      }
+      },
+      "mapeamento_multiplo": [
+        {
+          "sentido": "B=>A",
+          "tupla_A": [
+            {
+              "nome_atributo": "jurisdicao",
+              "valor": 1
+            }
+          ],
+          "tupla_B": [
+            {
+              "nome_atributo": "tipo",
+              "valor": 3009
+            }
+          ]
+        }
+      ]
     },
     {
       "__comment": "edf_edif_saude -> constr_edificacao | saude",
@@ -12474,7 +12838,7 @@
       "mapeamento_atributos": []
     },
     {
-      "__comment": "Topo 2.0: lml_pais → llp_limite_legal (tipo=1, polígono)",
+      "__comment": "Topo 2.0: lml_pais → llp_limite_legal (tipo=1, polígono). B=>A: filtro_B por geometria e tipo, senão todo limite legal caía aqui",
       "classe_A": "lml_pais",
       "classe_B": "llp_limite_legal",
       "geom_A": [
@@ -12494,10 +12858,22 @@
           "attr_A": "sigla",
           "attr_B": "sigla"
         }
-      ]
+      ],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 1
+          }
+        ]
+      }
     },
     {
-      "__comment": "Topo 2.0: lml_unidade_federacao → llp_limite_legal (tipo=2, polígono). Rev 0.10.0: sigla de UF traduzida do dominio smallint sigla_uf para a string de 2 letras de llp_limite_legal.sigla via `traducao` (1=AC ... 27=TO; 9999 fica sem traducao).",
+      "__comment": "Topo 2.0: lml_unidade_federacao → llp_limite_legal (tipo=2, polígono). Rev 0.10.0: sigla de UF traduzida do dominio smallint sigla_uf para a string de 2 letras de llp_limite_legal.sigla via `traducao` (1=AC ... 27=TO; 9999 fica sem traducao).. B=>A: filtro_B por geometria e tipo, senão todo limite legal caía em lml_pais",
       "classe_A": "lml_unidade_federacao",
       "classe_B": "llp_limite_legal",
       "geom_A": [
@@ -12512,6 +12888,18 @@
           "valor": 2
         }
       ],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 2
+          }
+        ]
+      },
       "mapeamento_atributos": [
         {
           "attr_A": "geocodigo",
@@ -12553,7 +12941,7 @@
       ]
     },
     {
-      "__comment": "Topo 2.0: lml_municipio → llp_limite_legal (tipo=3)",
+      "__comment": "Topo 2.0: lml_municipio → llp_limite_legal (tipo=3). B=>A: filtro_B por geometria e tipo, senão todo limite legal caía aqui",
       "classe_A": "lml_municipio",
       "classe_B": "llp_limite_legal",
       "geom_A": [
@@ -12573,10 +12961,22 @@
           "attr_A": "geocodigo",
           "attr_B": "geocodigo_ibge"
         }
-      ]
+      ],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 3
+          }
+        ]
+      }
     },
     {
-      "__comment": "Topo 2.0: lml_distrito → llp_limite_legal (tipo=4)",
+      "__comment": "Topo 2.0: lml_distrito → llp_limite_legal (tipo=4). B=>A: filtro_B por geometria e tipo, senão todo limite legal caía aqui",
       "classe_A": "lml_distrito",
       "classe_B": "llp_limite_legal",
       "geom_A": [
@@ -12596,10 +12996,22 @@
           "attr_A": "geocodigo",
           "attr_B": "geocodigo_ibge"
         }
-      ]
+      ],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 4
+          }
+        ]
+      }
     },
     {
-      "__comment": "Topo 2.0: lml_limite_legal (linha) -> llp_limite_legal (linha) | divisa politico-administrativa capturada como feicao linear; tipo herdado direto (1=internacional, 2=estadual, 3=municipal, 4=distrital)",
+      "__comment": "Topo 2.0: lml_limite_legal (linha) -> llp_limite_legal (linha) | divisa politico-administrativa capturada como feicao linear; tipo herdado direto (1=internacional, 2=estadual, 3=municipal, 4=distrital). B=>A: filtro_B linha e tipo 1 a 4; os marítimos 5, 6 e 7 não têm alvo (edgv_300_sem_correspondencia.md)",
       "classe_A": "lml_limite_legal",
       "classe_B": "llp_limite_legal",
       "geom_A": [
@@ -12645,6 +13057,74 @@
             }
           ]
         }
+      ],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "LINESTRING"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 1
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 2
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 3
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "__comment": "lml_limite_legal <- delimitador_limite_legal (só B=>A) | Topo 0.20: divisa que não é feição no terreno mora no delimitador, nível 1 a 4 no tipo; é a fonte da linha de limite no banco de extração, onde llp_limite_legal_l só nasce na edição",
+      "sentido": "B=>A",
+      "classe_A": "lml_limite_legal",
+      "classe_B": "delimitador_limite_legal",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "LINESTRING"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 1
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 2
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 3
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 4
+              }
+            ]
+          }
+        ]
+      },
+      "mapeamento_atributos": [
+        {
+          "attr_A": "tipo",
+          "attr_B": "tipo"
+        }
       ]
     },
     {
@@ -12667,7 +13147,19 @@
           "valor": 3
         }
       ],
-      "mapeamento_atributos": []
+      "mapeamento_atributos": [],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 1401
+          }
+        ]
+      }
     },
     {
       "__comment": "Topo 2.0: cbge_largo → constr_ocupacao_solo (tipo=1402)",
@@ -12689,7 +13181,19 @@
           "valor": 3
         }
       ],
-      "mapeamento_atributos": []
+      "mapeamento_atributos": [],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 1402
+          }
+        ]
+      }
     },
     {
       "__comment": "Topo 2.0: ver_jardim → constr_ocupacao_solo (tipo=1403)",
@@ -12711,7 +13215,19 @@
           "valor": 3
         }
       ],
-      "mapeamento_atributos": []
+      "mapeamento_atributos": [],
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POLYGON"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 1403
+          }
+        ]
+      }
     },
     {
       "__comment": "Topo 2.0: enc_trecho_comunic → infra_elemento_infraestrutura (tipo 11xx)",
@@ -12747,6 +13263,16 @@
             {
               "valor_A": 99,
               "valor_B": 1198
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 1104,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 1105,
+              "sentido": "B=>A"
             }
           ]
         }
@@ -12853,6 +13379,42 @@
             }
           ]
         }
+      },
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "LINESTRING"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 1101
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 1102
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 1103
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 1104
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 1105
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 1198
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -12871,6 +13433,633 @@
           "valor": 1
         }
       ]
+    },
+    {
+      "__comment": "tra_ponte <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 201, 202, 203, 204, 205; só B=>A",
+      "classe_A": "tra_ponte",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 201
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 202
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 203
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 204
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 205
+              }
+            ]
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "tipopavimentacao",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "necessitamanutencao",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "tipoponte",
+          "attr_B": "tipo",
+          "traducao": [
+            {
+              "valor_A": 1,
+              "valor_B": 201
+            },
+            {
+              "valor_A": 2,
+              "valor_B": 202
+            },
+            {
+              "valor_A": 3,
+              "valor_B": 203
+            },
+            {
+              "valor_A": 7,
+              "valor_B": 204
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 9999,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 205,
+              "sentido": "B=>A"
+            }
+          ]
+        },
+        {
+          "attr_A": "posicaopista",
+          "attr_B": "posicao_pista",
+          "traducao": [
+            {
+              "valor_A": 2,
+              "valor_B": 9999,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 4,
+              "valor_B": 13,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 5,
+              "valor_B": 97,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 7,
+              "valor_B": 13,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 97,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 9999,
+              "sentido": "A=>B"
+            }
+          ]
+        },
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 99,
+              "valor_B": 98
+            }
+          ]
+        },
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 99,
+              "valor_B": 9,
+              "sentido": "B=>A"
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 23,
+              "sentido": "B=>A"
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "tra_tunel <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 101, 102; só B=>A",
+      "classe_A": "tra_tunel",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 101
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 102
+              }
+            ]
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "necessitamanutencao",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "posicaopista",
+          "valor": 2
+        },
+        {
+          "nome_atributo": "tipopavimentacao",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "modaluso",
+          "attr_B": "modal_uso"
+        },
+        {
+          "attr_A": "tipotunel",
+          "attr_B": "tipo",
+          "traducao": [
+            {
+              "valor_A": 1,
+              "valor_B": 101
+            },
+            {
+              "valor_A": 2,
+              "valor_B": 102
+            }
+          ]
+        },
+        {
+          "attr_A": "posicaopista",
+          "attr_B": "posicao_pista"
+        },
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 8,
+              "valor_B": 98
+            },
+            {
+              "valor_A": 23,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 98
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "tra_passagem_elevada_viaduto <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 301, 302; só B=>A",
+      "classe_A": "tra_passagem_elevada_viaduto",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 301
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 302
+              }
+            ]
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "necessitamanutencao",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "tipopavimentacao",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "modaluso",
+          "attr_B": "modal_uso"
+        },
+        {
+          "attr_A": "posicaopista",
+          "attr_B": "posicao_pista",
+          "traducao": [
+            {
+              "valor_A": 4,
+              "valor_B": 13,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 7,
+              "valor_B": 13,
+              "sentido": "A=>B"
+            },
+            {
+              "valor_A": 0,
+              "valor_B": 9999,
+              "sentido": "A=>B"
+            }
+          ]
+        },
+        {
+          "attr_A": "tipopassagviad",
+          "attr_B": "tipo",
+          "traducao": [
+            {
+              "valor_A": 5,
+              "valor_B": 301
+            },
+            {
+              "valor_A": 6,
+              "valor_B": 302
+            }
+          ]
+        },
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 8,
+              "valor_B": 98
+            },
+            {
+              "valor_A": 23,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 98
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "tra_travessia <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 401, 402; só B=>A",
+      "classe_A": "tra_travessia",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 401
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 402
+              }
+            ]
+          }
+        ]
+      },
+      "mapeamento_atributos": [
+        {
+          "attr_A": "tipotravessia",
+          "attr_B": "tipo",
+          "traducao": [
+            {
+              "valor_A": 0,
+              "valor_B": 401
+            },
+            {
+              "valor_A": 1,
+              "valor_B": 401
+            },
+            {
+              "valor_A": 2,
+              "valor_B": 402
+            }
+          ]
+        }
+      ],
+      "atributos_default_A": [
+        {
+          "nome_atributo": "tipoembarcacao",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "tipouso",
+          "valor": 0
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "dut_galeria_bueiro <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 501; só B=>A",
+      "classe_A": "dut_galeria_bueiro",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 501
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "tipotrechoduto",
+          "valor": 4
+        },
+        {
+          "nome_atributo": "mattransp",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "setor",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "posicaorelativa",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "situacaoespacial",
+          "valor": 97
+        },
+        {
+          "nome_atributo": "finalidade",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 8,
+              "valor_B": 98
+            },
+            {
+              "valor_A": 23,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 98
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "hid_barragem <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 601; só B=>A",
+      "classe_A": "hid_barragem",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 601
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "situacaofisica",
+          "valor": 5
+        },
+        {
+          "nome_atributo": "usoprincipal",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 8,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 97,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 9999
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "hid_dique <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 602; só B=>A",
+      "classe_A": "hid_dique",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 602
+          }
+        ]
+      },
+      "mapeamento_atributos": [
+        {
+          "attr_A": "matconstr",
+          "attr_B": "material_construcao",
+          "traducao": [
+            {
+              "valor_A": 8,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 97,
+              "valor_B": 9999
+            },
+            {
+              "valor_A": 99,
+              "valor_B": 9999
+            }
+          ]
+        }
+      ],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "rel_corte <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 701; só B=>A",
+      "classe_A": "rel_corte",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 701
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "matconstr",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "tipoalterantrop",
+          "valor": 26
+        }
+      ],
+      "mapeamento_atributos": [],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "rel_aterro <- aux_elemento_viario (ponto) | obra de arte que a fonte modelou como ponto, tipo 702; só B=>A",
+      "classe_A": "rel_aterro",
+      "classe_B": "aux_elemento_viario",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "nome_atributo": "tipo",
+            "valor": 702
+          }
+        ]
+      },
+      "atributos_default_A": [
+        {
+          "nome_atributo": "matconstr",
+          "valor": 0
+        },
+        {
+          "nome_atributo": "tipoalterantrop",
+          "valor": 27
+        }
+      ],
+      "mapeamento_atributos": [],
+      "sentido": "B=>A"
+    },
+    {
+      "__comment": "aer_pista_ponto_pouso <- aux_pista_pouso (ponto) | pista de pouso que a fonte modelou como ponto (fila de trabalho da Topo 2.0); o ponto de pista existe na EDGV 3.0; só B=>A",
+      "classe_A": "aer_pista_ponto_pouso",
+      "classe_B": "aux_pista_pouso",
+      "atributos_default_A": [
+        {
+          "nome_atributo": "homologacao",
+          "valor": 0
+        }
+      ],
+      "mapeamento_atributos": [
+        {
+          "attr_A": "tipopista",
+          "attr_B": "tipo"
+        }
+      ],
+      "sentido": "B=>A",
+      "filtro_B": {
+        "$and": [
+          {
+            "nome_atributo": "$GEOM_TYPE",
+            "valor": "POINT"
+          },
+          {
+            "$or": [
+              {
+                "nome_atributo": "tipo",
+                "valor": 9
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 10
+              },
+              {
+                "nome_atributo": "tipo",
+                "valor": 11
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "__comment": "Topo 2.0: rel_ponto_cotado_batimetrico → elemnat_ponto_cotado_batimetrico",
@@ -12909,11 +14098,13 @@
             },
             {
               "valor_A": 3,
-              "valor_B": 2
+              "valor_B": 2,
+              "sentido": "A=>B"
             },
             {
               "valor_A": 4,
-              "valor_B": 1
+              "valor_B": 1,
+              "sentido": "A=>B"
             },
             {
               "valor_A": 0,
@@ -12936,7 +14127,39 @@
           "nome_atributo": "matconstr",
           "valor": 97
         }
-      }
+      },
+      "mapeamento_multiplo": [
+        {
+          "sentido": "B=>A",
+          "tupla_A": [
+            {
+              "nome_atributo": "matconstr",
+              "valor": 8
+            }
+          ],
+          "tupla_B": [
+            {
+              "nome_atributo": "material_construcao",
+              "valor": 9
+            }
+          ]
+        },
+        {
+          "sentido": "B=>A",
+          "tupla_A": [
+            {
+              "nome_atributo": "matconstr",
+              "valor": 99
+            }
+          ],
+          "tupla_B": [
+            {
+              "nome_atributo": "material_construcao",
+              "valor": 98
+            }
+          ]
+        }
+      ]
     }
   ],
   "mapeamento_atributos": [
@@ -13018,7 +14241,8 @@
       "traducao": [
         {
           "valor_A": 15,
-          "valor_B": 0
+          "valor_B": 0,
+          "sentido": "A=>B"
         },
         {
           "valor_A": 97,
@@ -13027,7 +14251,13 @@
         },
         {
           "valor_A": 3,
-          "valor_B": 0
+          "valor_B": 0,
+          "sentido": "A=>B"
+        },
+        {
+          "valor_A": 15,
+          "valor_B": 6,
+          "sentido": "B=>A"
         }
       ]
     },
@@ -13088,11 +14318,17 @@
       "traducao": [
         {
           "valor_A": 8,
-          "valor_B": 98
+          "valor_B": 98,
+          "sentido": "A=>B"
         },
         {
           "valor_A": 99,
           "valor_B": 98
+        },
+        {
+          "valor_A": 8,
+          "valor_B": 9,
+          "sentido": "B=>A"
         }
       ]
     },
@@ -13123,15 +14359,18 @@
       "traducao": [
         {
           "valor_A": 0,
-          "valor_B": 2
+          "valor_B": 2,
+          "sentido": "A=>B"
         },
         {
           "valor_A": 4,
-          "valor_B": 2
+          "valor_B": 2,
+          "sentido": "A=>B"
         },
         {
           "valor_A": 5,
-          "valor_B": 6
+          "valor_B": 6,
+          "sentido": "A=>B"
         }
       ]
     },

@@ -159,7 +159,6 @@ A lista viva esta em `criador_bancos/models.py` e no enum `model` do
 | `edgv_300_topo_14` | EDGV 3.0 Topo 1.4 |
 | `edgv_300_topo_20` | EDGV 3.0 Topo 2.0 |
 | `edgv_300_orto_25` | EDGV 3.0 Orto 2.5 |
-| `edgv_300_orto_30` | EDGV 3.0 Orto 3.0 |
 
 ## O que editar nos configs
 

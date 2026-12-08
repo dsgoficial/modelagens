@@ -7,10 +7,10 @@ SET search_path TO pg_catalog,public,edgv,dominios;
 
 CREATE TABLE public.db_metadata(
 	 edgvversion varchar(50) NOT NULL DEFAULT 'EDGV Topo 2.0',
-	 dbimplversion varchar(50) NOT NULL DEFAULT '0.20.1',
+	 dbimplversion varchar(50) NOT NULL DEFAULT '1.0.0',
 	 CONSTRAINT edgvversioncheck CHECK (edgvversion = 'EDGV Topo 2.0')
 );
-INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Topo 2.0','0.20.1');
+INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Topo 2.0','1.0.0');
 
 CREATE TABLE dominios.sigla_uf (
 	 code smallint NOT NULL,
@@ -4939,6 +4939,25 @@ CREATE INDEX edicao_grid_numerico_p_geom ON edgv.edicao_grid_numerico_p USING gi
 
 ALTER TABLE edgv.edicao_grid_numerico_p OWNER TO postgres;
 
+CREATE TABLE edgv.edicao_articulacao_imagem_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 nome_sensor varchar(255),
+	 nome_abrev_sensor varchar(255),
+	 data varchar(255),
+	 tipo varchar(255),
+	 plataforma varchar(255),
+	 resolucao varchar(255),
+	 bandas varchar(255),
+	 nivel_produto varchar(255),
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT edicao_articulacao_imagem_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX edicao_articulacao_imagem_a_geom ON edgv.edicao_articulacao_imagem_a USING gist (geom);
+
+ALTER TABLE edgv.edicao_articulacao_imagem_a OWNER TO postgres;
+
 CREATE TABLE edgv.delimitador_vegetacao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
 	 observacao varchar(255),
@@ -5248,6 +5267,8 @@ CREATE TABLE edgv.edicao_texto_generico_p(
 	 cor varchar(255),
 	 id_feicao_origem uuid,
 	 classe_feicao_origem varchar(255),
+	 cor_buffer varchar(255),
+	 tamanho_buffer real,
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
 	 CONSTRAINT edicao_texto_generico_p_pk PRIMARY KEY (id)
@@ -5273,6 +5294,8 @@ CREATE TABLE edgv.edicao_texto_generico_l(
 	 cor varchar(255),
 	 id_feicao_origem uuid,
 	 classe_feicao_origem varchar(255),
+	 cor_buffer varchar(255),
+	 tamanho_buffer real,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT edicao_texto_generico_l_pk PRIMARY KEY (id)

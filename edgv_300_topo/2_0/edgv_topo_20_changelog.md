@@ -221,6 +221,43 @@ Só texto: nenhum código, tabela, coluna ou restrição muda, e os crosswalks c
 
 Os mesmos erros seguem na Topo 1.4, de onde a 2.0 os herdou, e lá não foram corrigidos (o `estacão` do `filter` também na Topo 1.3 e no multiescala legados). A EDGV 3.0 grafa certo onde tem o valor ("Potsdam 1930", "Radiossonda - RS").
 
+### 1.10 Rev 1.0.0 (2026-12-07): a carta ortoimagem passa a ser feita na Topo 2.0
+
+A EDGV Orto 3.0 deixa de existir como modelagem (decisão do Chefe da DGEO, 2026-12-07). O CDGV da ortoimagem e a carta ortoimagem passam a usar a Topo 2.0, em linhas de produção próprias, e o corte do produto (via federal e estadual, drenagem e massa d'água com nome e o resto) é aplicado na conversão para o banco de edição, pelo mapa `conversao_pg-edgv-topo20_pg-edgv-topo20-carta-orto.json` do repositório de modelagens. Os nove exclusivos da Orto 3.0 já tinham equivalente na Topo 2.0, separados por `tipo` (`llp_localidade`, `llp_limite_especial`, `edicao_limite_especial_l`), menos dois itens de edição, que entram agora:
+
+- **Nova tabela `edicao_articulacao_imagem_a`** (seção 2): a articulação das imagens que compõem o mosaico da carta, criada à mão na edição. Oito atributos de texto, os mesmos da Orto 2.5 e da 3.0.
+- **`cor_buffer` (varchar) e `tamanho_buffer` (real) em `edicao_texto_generico_p` e `_l`**: as ferramentas de rótulo do Ferramentas de Edição (branch `qgis4`) abortam sem eles no produto "Carta Ortoimagem", e os estilos de impressão da carta orto leem `cor_buffer`. Nulos e sem domínio; a carta topográfica não os usa.
+
+Incremento sobre um banco 0.20.x (a 1.0.0 é a primeira versão estável, e o número salta de 0.21 para 1.0 por decisão do Chefe da DGEO, 2026-12-07):
+
+```sql
+CREATE TABLE edgv.edicao_articulacao_imagem_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 nome_sensor varchar(255),
+	 nome_abrev_sensor varchar(255),
+	 data varchar(255),
+	 tipo varchar(255),
+	 plataforma varchar(255),
+	 resolucao varchar(255),
+	 bandas varchar(255),
+	 nivel_produto varchar(255),
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT edicao_articulacao_imagem_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX edicao_articulacao_imagem_a_geom ON edgv.edicao_articulacao_imagem_a USING gist (geom);
+ALTER TABLE edgv.edicao_articulacao_imagem_a OWNER TO postgres;
+
+ALTER TABLE edgv.edicao_texto_generico_p ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
+ALTER TABLE edgv.edicao_texto_generico_l ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
+
+UPDATE public.db_metadata SET dbimplversion = '1.0.0';
+ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.0.0';
+```
+
+Depois do incremento, rode de novo a extensão (`edgv_topo_20_extension.sql`): as colunas de qualidade e os gatilhos percorrem as tabelas de `geometry_columns` e pegam a tabela nova. Nenhuma conversão de fonte externa muda, porque nenhuma alimenta as duas classes de edição.
+
 ## 2. Novas tabelas
 
 ### `aux_elemento_viario_p`
@@ -399,13 +436,31 @@ Pontos cotados batimétricos (profundidade). Espelha `elemnat_ponto_cotado_p`. O
 | `observacao` | varchar(255) | nullable |
 | `geom` | MultiPoint, 4674 | índice GiST |
 
+### `edicao_articulacao_imagem_a`
+
+Rev 1.0.0 (seção 1.10). Classe de edição (categoria `edicao`) da carta ortoimagem: o polígono de cada imagem do mosaico, com os dados que a legenda de articulação imprime. Origem: EDGV Orto 2.5 e 3.0, sem mudança.
+
+| Coluna | Tipo | Constraints |
+|--------|------|-------------|
+| `id` | uuid | PK, DEFAULT uuid_generate_v4() |
+| `nome_sensor` | varchar(255) | nullable |
+| `nome_abrev_sensor` | varchar(255) | nullable |
+| `data` | varchar(255) | nullable |
+| `tipo` | varchar(255) | nullable |
+| `plataforma` | varchar(255) | nullable |
+| `resolucao` | varchar(255) | nullable |
+| `bandas` | varchar(255) | nullable |
+| `nivel_produto` | varchar(255) | nullable |
+| `observacao` | varchar(255) | nullable |
+| `geom` | MultiPolygon, 4674 | índice GiST |
+
 ---
 
 > **Impacto nos estilos.** Toda remoção ou mudança de primitiva desta seção
 > precisa ser conferida contra os estilos do plugin [[ferramentas-edicao]], que
 > vivem em OUTRO repositório (`dsgoficial/ferramentas_edicao`) e não acompanham
 > este changelog automaticamente. O método de conferência e o histórico dos
-> defeitos encontrados estão na seção 8 do `edgv_orto_30_changelog.md`, que vale
+> defeitos encontrados estão na seção 9 deste changelog, que vale
 > para os dois produtos.
 
 ## 3. Tabelas removidas
@@ -1501,4 +1556,148 @@ UPDATE dominios.tipo_pto SET code_name = 'Referência de Nível – RN (2)' WHER
 
 UPDATE public.db_metadata SET dbimplversion = '0.20.1';
 ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '0.20.1';
+
+-- ===========================================
+-- Incremento 1.0.0 (2026-12-07)
+-- A carta ortoimagem passa à Topo 2.0 (seção 1.10): tabela
+-- edicao_articulacao_imagem_a e o buffer do texto genérico. Depois, rode de
+-- novo a extensão para a tabela nova ganhar as colunas de qualidade.
+-- ===========================================
+CREATE TABLE edgv.edicao_articulacao_imagem_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 nome_sensor varchar(255),
+	 nome_abrev_sensor varchar(255),
+	 data varchar(255),
+	 tipo varchar(255),
+	 plataforma varchar(255),
+	 resolucao varchar(255),
+	 bandas varchar(255),
+	 nivel_produto varchar(255),
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT edicao_articulacao_imagem_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX edicao_articulacao_imagem_a_geom ON edgv.edicao_articulacao_imagem_a USING gist (geom);
+ALTER TABLE edgv.edicao_articulacao_imagem_a OWNER TO postgres;
+
+ALTER TABLE edgv.edicao_texto_generico_p ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
+ALTER TABLE edgv.edicao_texto_generico_l ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
+
+UPDATE public.db_metadata SET dbimplversion = '1.0.0';
+ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.0.0';
 ```
+
+## 9. Impacto nos ESTILOS do plugin Ferramentas de Edição (2026-07-22)
+
+Um changelog de modelo diz o que mudou no dado; esta seção diz **o que quebra no
+`.qml`** e como tratar. Vale para os dois produtos do plugin, a carta topográfica
+(`topoMap/2_0`) e a carta ortoimagem (`orthoMap/3_0`), que desde a rev 1.0.0
+(seção 1.10) leem o mesmo modelo, a Topo 2.0. Até 2026-12-07 esta seção vivia
+numa cópia do changelog da EDGV Orto 3.0, apagada junto com a modelagem.
+
+Os estilos vivem em `dsgoficial/ferramentas_edicao`, branch `qgis4`, sob
+`modules/mapBuilder/resources/products/<produto>/<versao>/styles/`, em três
+pastas: `map/` (a carta), `mapEdition/` (a edição) e `elevationDiagram/` (o
+diagrama de elevação). Contagem em 2026-07-22: **141 `.qml` no `topoMap/2_0`** e
+**97 no `orthoMap/3_0`**.
+
+### 9.1 Como se acha o que está quebrado
+
+Não pelo changelog, que é prosa sobre o modelo, e sim **cruzando cada `.qml` com
+o `master_file`**: para cada estilo, a tabela alvo é o nome do arquivo, e os
+campos citados saem de quatro lugares do QML (o `attr` do renderer categorizado,
+o `filter` das regras, o `expression` das propriedades dirigidas por dado e o
+`fieldName` da rotulagem). Varrer por aspas pega nome de PROPRIEDADE do QML
+(`color`, `size`, `offset`) e afoga o sinal; o alvo tem de ser explícito.
+
+Três famílias de defeito aparecem, e elas se tratam de forma diferente.
+
+### 9.2 Família A: camada pedida que o modelo não tem
+
+**Esta é a família grave, e ela não está no `.qml` e sim no `camadas.json`**, que
+é a lista do que o plugin PEDE ao banco. Um `.qml` órfão é cosmético; uma camada
+pedida que não existe é falha de carga.
+
+Medido em 2026-07-22: **8 de 80 camadas no `topoMap/2_0` e 5 de 52 no
+`orthoMap/3_0`** não existiam no modelo.
+
+| Camada pedida | Por quê |
+|---|---|
+| `infra_obstaculo_terrestre_p/l/a` | classe **removida** do modelo em 2026-07-08 (commit `4df156a`) |
+| `infra_travessia_hidroviaria_p` | virou **linha-only**: a travessia é o percurso entre as margens, não um ponto |
+| `infra_elemento_viario_p` | não existe como ponto no modelo |
+| `edicao_simb_hidrografia_p/l` | classe auxiliar que nunca existiu |
+| `infra_alteracao_fisiografica_antropica_a` | a classe é **só linha** |
+| `elemnat_ponto_cotado_batimetrico_p`, `elemnat_curva_batimetrica_l` | **só no Orto**: existem na Topo 2.0 e NÃO no Orto 3.0 |
+
+Corrigido em `dsgoficial/ferramentas_edicao`, branch `qgis4`, commit `bce62fc7`.
+
+**Achado que explica a família inteira:** o `infra_obstaculo_terrestre` era classe
+NOVA na 2.0 e foi removida antes da versão estável; o changelog está correto ao
+não mencioná-la (a entrada saiu junto com a classe). O plugin, porém, foi
+construído durante a janela em que ela existia. O commit de remoção diz que
+atualizou os estilos, e atualizou os do repo do MODELO (tiles); o plugin é outro
+repositório e ficou para trás.
+
+**Falso positivo a não tratar:** `llp_localidade_p_250.qml` é variante de ESCALA
+(1:250.000) da mesma classe, não classe própria. Qualquer varredura automática vai
+sinalizá-lo; o sufixo `_250` é convenção do plugin.
+
+**Não tratar sem tocar código:** `aux_grid_revisao_a.qml` parece órfão, mas o
+`orderEditLayersAndAddStyle.py:270` ordena essa camada. Os dois modelos têm
+`aux_revisao`, não `aux_grid_revisao`: o defeito é o NOME NO CÓDIGO, e renomear
+passa do escopo "corrigir estilo".
+
+### 9.3 Família B: campo citado que a classe não tem
+
+O estilo referencia coluna que a classe perdeu (ou nunca teve). **Sintoma na
+carta: o rótulo some ou a regra nunca casa, sem erro visível.**
+
+| Estilo | Campo citado | Diagnóstico |
+|---|---|---|
+| `map/elemnat_ponto_cotado_batimetrico_p.qml` e `mapEdition/` | `label_x`, `label_y`, `ancora_horizontal`, `ancora_vertical` | estilo **copiado do `elemnat_ponto_cotado_p`**, que tem esses campos; o batimétrico só tem `profundidade`, `geometria_aproximada`, `visivel` e `texto_edicao` |
+| `map/infra_pista_pouso_a.qml` e `_l.qml` (e `mapEdition/`) | `simb_ponto` | ~~campo que **não existe em classe nenhuma** do modelo~~ **RESOLVIDO em 2026-08-04:** o estilo estava certo e o modelo errado. A coluna existia na Topo 1.4 e a Topo 2.0 a perdeu em silêncio; voltou na rev 0.16.0 da Topo 2.0, em `infra_pista_pouso_l` e `_a` |
+| `map/elemnat_elemento_fisiografico_l.qml` | `espacamento`, `tamanho_txt` | `espacamento` é campo do `edicao_texto_generico`, que o plugin preenche; a classe fisiográfica não o tem |
+| `elevationDiagram/*.qml` (4) | `rotular_carta_mini`, `simbolizar_carta_mini` | campos da **carta mini**, produto distinto; dívida herdada de outro estilo |
+
+**Falso positivo a não tratar:** `auxiliary_storage_labeling_positionx/y` é
+armazenamento auxiliar do próprio QGIS, não coluna do modelo.
+
+### 9.4 Família C: valor de domínio que o modelo não tem
+
+O filtro cita um código que o domínio nunca teve ou deixou de ter. **É o sintoma
+mais traiçoeiro: a regra simplesmente não casa e a feição não desenha**, sem erro.
+
+| Estilo | Filtro | Domínio real |
+|---|---|---|
+| `map/elemnat_elemento_fisiografico_l.qml` | `tipo` = 1, 2, 12 | `tipo_elemento_fisiografico` começa em **8** (Escarpa); 1, 2 e 12 não existem |
+| `infra_mobilidade_urbana_l.qml` (`map/` e `mapEdition/`) | `tipo` = 2 | `tipo_mobilidade_urbana` tem **um** código: 1 (Calçadão / Rua pedestre) |
+
+**`infra_mobilidade_urbana_l`: corrigido.** A regra `tipo = 2` tinha label
+**"Ciclovia"**, e o domínio `tipo_mobilidade_urbana` tem UM código (1, Calçadão /
+Rua pedestre) na Topo 1.4 **e** na 2.0. O código 2 nunca existiu: a regra era um
+desejo, não um mapeamento, e a feição nunca desenhou. Removida junto com o
+símbolo tracejado que só ela usava, o que alinha o estilo à decisão do chefe de
+2026-07-22 (ciclovia não entra na carta). Commit `bce62fc7`.
+
+**`elemnat_elemento_fisiografico_l`: NÃO corrigido, por ser desenho e não
+remapeamento.** O arquivo é **cópia 98,6% idêntica** do
+`elemnat_toponimo_fisiografico_natural_l.qml`, e os códigos 1, 2 e 12 que ele
+filtra são **Serra, Morro e Praia** de `tipo_toponimo_fisiografico` — outro
+domínio. Foi aplicado à classe errada. Os tipos que valem para a LINHA em
+`tipo_elemento_fisiografico` são **8 Escarpa, 13 Falésia, 14 Talude e 18 Falha**,
+pela partição por primitiva do master file. Reescrever exige decidir que SÍMBOLO
+cada um recebe, o que é desenho cartográfico e não conversão mecânica de código.
+
+### 9.5 A regra que fecha esta seção
+
+Toda mudança de domínio ou de coluna neste changelog (seções 1 a 7 e o changelog
+da Topo 2.0) tem de responder a **três perguntas** antes de fechar:
+
+1. algum `.qml` filtra por um código que saiu do domínio?
+2. algum `.qml` cita coluna que a classe perdeu?
+3. alguma classe mudou de primitiva, deixando `.qml` órfão?
+
+O cruzamento é barato e mecânico. Sem ele, a mudança de modelo passa nos testes
+do banco e quebra silenciosamente na carta, que é onde ninguém está olhando.
