@@ -279,6 +279,7 @@ def write_postgis(
     dest_config: dict,
     se_existir: str = "abortar",
     report=None,
+    proveniencia: dict | None = None,
 ):
     """Escreve as classes convertidas no destino PostGIS.
 
@@ -286,6 +287,10 @@ def write_postgis(
     'abortar' (padrão, não escreve nada), 'replace' (esvazia antes) ou
     'append' (acrescenta, duplicando). A checagem roda ANTES de qualquer
     escrita, para o abort não deixar o destino meio gravado.
+
+    `proveniencia` ({carga, linhas}, montado pelo main a partir do bloco
+    `proveniencia` do último estágio) grava, depois das feições, uma linha em
+    edgv.carga_fonte e uma em edgv.proveniencia_feicao por feição gravada.
     """
     schema = dest_config.get("schema", "public")
     srid = dest_config.get("srid", 4326)
@@ -300,6 +305,12 @@ def write_postgis(
     if ausentes:
         engine.dispose()
         raise TabelaDestinoAusenteError(schema, ausentes)
+    if proveniencia:
+        try:
+            _exigir_tabelas_proveniencia(engine, schema)
+        except ValueError:
+            engine.dispose()
+            raise
 
     ocupadas = _contar_linhas_existentes(engine, schema, alvos)
     if ocupadas:
@@ -308,6 +319,8 @@ def write_postgis(
             raise DestinoNaoVazioError(schema, ocupadas)
         if se_existir == "replace":
             _esvaziar_tabelas(engine, schema, sorted(ocupadas))
+            if proveniencia:
+                _apagar_proveniencia(engine, schema, sorted(ocupadas))
         else:
             logger.warning(
                 "--se-existir append: %d tabela(s) de destino já tinham feições "
@@ -372,4 +385,130 @@ def write_postgis(
                     schema, table_name, len(falhas),
                 )
 
+    if proveniencia:
+        linhas = {_strip_schema(k): v for k, v in proveniencia["linhas"].items()}
+        _gravar_proveniencia(engine, schema, proveniencia["carga"], linhas, report)
+
     engine.dispose()
+
+
+# --------------------------------------------------------------------------
+# Proveniência da carga (EDGV Topo 2.0 1.0.0)
+# --------------------------------------------------------------------------
+
+TABELAS_PROVENIENCIA = ("carga_fonte", "proveniencia_feicao")
+
+CAMPOS_CARGA = (
+    "id", "nome", "fonte", "data_referencia", "escala_denominador",
+    "acuracia_planimetrica", "acuracia_altimetrica", "validacao",
+    "confirmacao_geometria", "confirmacao_atributos", "licenca",
+)
+
+
+def _jsonavel(valor):
+    """Valor de atributo de origem em forma que o json aceita: escalar numpy
+    vira Python, data e afins viram texto."""
+    if valor is None:
+        return None
+    item = getattr(valor, "item", None)
+    if callable(item):
+        try:
+            return item()
+        except (ValueError, TypeError):
+            pass
+    if isinstance(valor, (str, int, float, bool)):
+        return valor
+    if isinstance(valor, dict):
+        return {str(k): _jsonavel(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [_jsonavel(v) for v in valor]
+    return str(valor)
+
+
+def _exigir_tabelas_proveniencia(engine, schema: str):
+    """A proveniência só tem onde ir se o destino tem a extensão 1.0.0."""
+    try:
+        existentes = set(inspect(engine).get_table_names(schema=schema))
+    except Exception as e:
+        raise ValueError(f"Não deu para conferir as tabelas de proveniência em {schema}: {e}")
+    faltam = [t for t in TABELAS_PROVENIENCIA if t not in existentes]
+    if faltam:
+        raise ValueError(
+            f"'proveniencia' declarada, mas o destino não tem {schema}."
+            f"{', '.join(faltam)}: aplique a extensão da EDGV Topo 2.0 1.0.0 "
+            "(edgv_topo_20_extension.sql, seção 8) antes de converter"
+        )
+
+
+def _apagar_proveniencia(engine, schema: str, classes):
+    """--se-existir replace: some a feição, some a proveniência dela, e a carga
+    que ficou sem feição nenhuma."""
+    with engine.begin() as conn:
+        conn.execute(
+            text(f'DELETE FROM "{schema}".proveniencia_feicao WHERE classe = ANY(:c)'),
+            {"c": list(classes)},
+        )
+        conn.execute(text(
+            f'DELETE FROM "{schema}".carga_fonte c WHERE NOT EXISTS '
+            f'(SELECT 1 FROM "{schema}".proveniencia_feicao p WHERE p.carga_id = c.id)'
+        ))
+
+
+def _gravar_proveniencia(engine, schema: str, carga: dict, linhas: dict, report=None):
+    """Grava a carga e as linhas de proveniência das feições que EXISTEM no
+    destino (a que o banco recusou não ganha linha). Devolve
+    {classe: (pretendidas, gravadas)}.
+
+    Feição que o gatilho explode_geom dividiu (geometria multiparte, como a
+    agregada) ganhou geocodigo novo em cada parte: a linha de proveniência dela
+    não acha feição e conta como não gravada, com aviso no relatório.
+    """
+    import json
+
+    resultado = {}
+    with engine.begin() as conn:
+        conn.execute(
+            text(f'INSERT INTO "{schema}".carga_fonte ({", ".join(CAMPOS_CARGA)}) '
+                 f'VALUES (CAST(:id AS uuid), {", ".join(":" + c for c in CAMPOS_CARGA[1:])})'),
+            {c: carga.get(c) for c in CAMPOS_CARGA},
+        )
+        conn.execute(text(
+            "CREATE TEMP TABLE _prov_stage (classe text, geocodigo uuid, "
+            "id_externo text, atributos_originais jsonb) ON COMMIT DROP"
+        ))
+        for classe, lista in linhas.items():
+            if not lista:
+                continue
+            conn.execute(
+                text("INSERT INTO _prov_stage VALUES (:classe, CAST(:geocodigo AS uuid), "
+                     ":id_externo, CAST(:atributos AS jsonb))"),
+                [{"classe": classe, "geocodigo": x["geocodigo"],
+                  "id_externo": x.get("id_externo"),
+                  "atributos": json.dumps(_jsonavel(x.get("atributos_originais")),
+                                          ensure_ascii=False)}
+                 for x in lista],
+            )
+            gravadas = conn.execute(
+                text(f'INSERT INTO "{schema}".proveniencia_feicao '
+                     "(classe, geocodigo, carga_id, id_externo, atributos_originais) "
+                     "SELECT s.classe, s.geocodigo, CAST(:carga AS uuid), s.id_externo, "
+                     "s.atributos_originais FROM _prov_stage s "
+                     f'WHERE s.classe = :classe AND EXISTS (SELECT 1 FROM "{schema}"."{classe}" f '
+                     "WHERE f.geocodigo = s.geocodigo)"),
+                {"carga": carga["id"], "classe": classe},
+            ).rowcount
+            resultado[classe] = (len(lista), gravadas)
+            if gravadas != len(lista):
+                msg = (f"{schema}.{classe}: {len(lista) - gravadas} de {len(lista)} "
+                       "linha(s) de proveniência sem feição no destino (recusada pelo "
+                       "banco, ou dividida pelo explode_geom)")
+                logger.warning(msg)
+                if report is not None:
+                    report.add_error(ConversionError(
+                        source_table=f"{schema}.{classe}", feature_index=-1,
+                        error_type="PROVENIENCIA_SEM_FEICAO", message=msg,
+                    ))
+    logger.info("Carga %s gravada em %s.carga_fonte; proveniência: %d de %d feição(ões)",
+                carga["id"], schema, sum(g for _, g in resultado.values()),
+                sum(n for n, _ in resultado.values()))
+    return resultado

@@ -1474,6 +1474,22 @@ INSERT INTO dominios.tipo_delimitacao_fisica (code,code_name) VALUES (9999,'A SE
 
 ALTER TABLE dominios.tipo_delimitacao_fisica OWNER TO postgres;
 
+CREATE TABLE dominios.nivel_completude (
+	 code smallint NOT NULL,
+	 code_name text NOT NULL,
+	 CONSTRAINT nivel_completude_pk PRIMARY KEY (code)
+);
+
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (1,'Não verificada (1)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (2,'Ausência confirmada (2)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (3,'Verificada 1:250.000 (3)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (4,'Verificada 1:100.000 (4)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (5,'Verificada 1:50.000 (5)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (6,'Verificada 1:25.000 (6)');
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES (9999,'A SER PREENCHIDO (9999)');
+
+ALTER TABLE dominios.nivel_completude OWNER TO postgres;
+
 CREATE TABLE edgv.cobter_area_edificada_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
 	 assentamento_precario smallint NOT NULL,
@@ -5515,3 +5531,24 @@ ALTER TABLE edgv.aux_pista_pouso_p
 	 ON UPDATE NO ACTION ON DELETE NO ACTION;
 
 ALTER TABLE edgv.aux_pista_pouso_p ALTER COLUMN absorvido SET DEFAULT 9999;
+
+CREATE TABLE edgv.aux_completude_subfase_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 mi_25k varchar(20) NOT NULL,
+	 subfase varchar(60) NOT NULL,
+	 nivel_completude smallint NOT NULL,
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT aux_completude_subfase_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX aux_completude_subfase_a_geom ON edgv.aux_completude_subfase_a USING gist (geom);
+
+ALTER TABLE edgv.aux_completude_subfase_a OWNER TO postgres;
+
+ALTER TABLE edgv.aux_completude_subfase_a
+	 ADD CONSTRAINT aux_completude_subfase_a_nivel_completude_fk FOREIGN KEY (nivel_completude)
+	 REFERENCES dominios.nivel_completude (code) MATCH FULL
+	 ON UPDATE NO ACTION ON DELETE NO ACTION;
+
+ALTER TABLE edgv.aux_completude_subfase_a ALTER COLUMN nivel_completude SET DEFAULT 9999;

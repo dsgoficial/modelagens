@@ -84,22 +84,25 @@
       ],
       "additionalProperties": false
     },
-    "quality_metadata": {
+    "proveniencia": {
       "type": "object",
-      "description": "Metadados de qualidade injetados em TODA feição convertida pelo estágio (colunas do EDGV Topo 2.0). O bloco 'fontes' é gravado como JSON string.",
+      "description": "Proveniência da carga na EDGV Topo 2.0 1.0.0 (só no último estágio, destino postgis): uma linha em edgv.carga_fonte por execução e uma em edgv.proveniencia_feicao por feição gravada, com o id na origem e o registro de origem inteiro. A feição não guarda qualidade.",
       "properties": {
         "__comment": { "type": "string" },
-        "fonte": { "type": "string", "default": "Desconhecida" },
-        "metodo_aquisicao": { "type": "integer", "default": 9999 },
-        "data_aquisicao": { "type": ["string", "null"] },
-        "escala_fonte": { "type": ["string", "number", "null"] },
-        "acuracia_planimetrica": { "type": ["number", "null"] },
-        "observacao": { "type": ["string", "null"] },
-        "status_ciclo_vida": { "type": "integer", "default": 1 },
-        "validacao": { "type": "integer", "default": 1 },
-        "confirmacao_geometria": { "type": "integer", "default": 1 },
-        "confirmacao_atributos": { "type": "integer", "default": 1 }
+        "fonte": { "type": "string", "description": "Organização ou produto de origem. Obrigatório." },
+        "nome": { "type": ["string", "null"], "description": "Nome legível da carga. Ausente: a fonte e o arquivo de mapeamento." },
+        "data_referencia": { "type": ["string", "null"], "description": "Data de referência da fonte (AAAA-MM-DD)." },
+        "escala_denominador": { "type": ["integer", "null"] },
+        "acuracia_planimetrica": { "type": ["number", "null"], "description": "Acurácia planimétrica declarada pela fonte, em metros." },
+        "acuracia_altimetrica": { "type": ["number", "null"] },
+        "validacao": { "type": ["integer", "null"], "description": "Nível de validação que a fonte traz (código do domínio do SAP 3.0). Nulo: a carga não afirma." },
+        "confirmacao_geometria": { "type": ["integer", "null"] },
+        "confirmacao_atributos": { "type": ["integer", "null"] },
+        "licenca": { "type": ["string", "null"] },
+        "id_externo_coluna": { "type": "string", "default": "id", "description": "Atributo da origem (como o último estágio o vê) que identifica a feição na fonte." },
+        "prefixo_id_externo": { "type": "string", "default": "", "description": "Prefixo do id_externo, que fica '<prefixo><tabela de origem>:<id>'." }
       },
+      "required": ["fonte"],
       "additionalProperties": false
     },
     "estagio": {
@@ -115,7 +118,7 @@
           "enum": ["A=>B", "B=>A", null],
           "description": "Sentido em que o mapeamento é aplicado. Quem é A e quem é B está em 'metadados.modelo_A'/'modelo_B' do arquivo de mapeamento. Obrigatório quando há mapping_file."
         },
-        "quality_metadata": { "$ref": "#/definitions/quality_metadata" }
+        "proveniencia": { "$ref": "#/definitions/proveniencia" }
       },
       "additionalProperties": false
     },
@@ -163,7 +166,7 @@
       "enum": ["A=>B", "B=>A", null],
       "description": "Sentido do mapping_file legado. Não pode coexistir com 'stages'."
     },
-    "quality_metadata": { "$ref": "#/definitions/quality_metadata" },
+    "proveniencia": { "$ref": "#/definitions/proveniencia" },
     "stages": {
       "type": "array",
       "minItems": 1,

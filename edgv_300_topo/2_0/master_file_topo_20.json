@@ -4742,6 +4742,41 @@
           "descricao": "Divisa maciça de alvenaria, concreto ou material similar, que veda a passagem e a visão, ao contrário da cerca vazada."
         }
       ]
+    },
+    {
+      "nome": "nivel_completude",
+      "valores": [
+        {
+          "code": 1,
+          "value": "Não verificada",
+          "descricao": "A completude da classe na MI ainda não foi verificada pela subfase."
+        },
+        {
+          "code": 2,
+          "value": "Ausência confirmada",
+          "descricao": "Verificou-se que a classe não ocorre na MI; vale como completa para toda escala."
+        },
+        {
+          "code": 3,
+          "value": "Verificada 1:250.000",
+          "descricao": "Completa até o detalhe da escala 1:250.000."
+        },
+        {
+          "code": 4,
+          "value": "Verificada 1:100.000",
+          "descricao": "Completa até o detalhe da escala 1:100.000 (inclui 1:250.000)."
+        },
+        {
+          "code": 5,
+          "value": "Verificada 1:50.000",
+          "descricao": "Completa até o detalhe da escala 1:50.000 (inclui as menores)."
+        },
+        {
+          "code": 6,
+          "value": "Verificada 1:25.000",
+          "descricao": "Completa até o detalhe da escala 1:25.000 (inclui as menores)."
+        }
+      ]
     }
   ],
   "classes": [
@@ -9500,6 +9535,35 @@
         }
       ],
       "descricao": "Classe auxiliar que absorve a pista de pouso modelada como PONTO pela fonte externa. Na Topo 2.0 a pista e linha ou area, e infra_pista_pouso_p so admite tipo=11 (Heliponto). Estagio intermediario e fila de trabalho, nao destino final."
+    },
+    {
+      "nome": "completude_subfase",
+      "categoria": "aux",
+      "primitivas": [
+        "MultiPolygon"
+      ],
+      "atributos": [
+        {
+          "nome": "mi_25k",
+          "tipo": "varchar(20)",
+          "cardinalidade": "1..1",
+          "descricao": "MI da folha 1:25.000 cuja moldura é a geometria."
+        },
+        {
+          "nome": "subfase",
+          "tipo": "varchar(60)",
+          "cardinalidade": "1..1",
+          "descricao": "Subfase da linha de produção que verificou a completude."
+        },
+        {
+          "nome": "nivel_completude",
+          "tipo": "smallint",
+          "cardinalidade": "1..1",
+          "mapa_valor": "nivel_completude",
+          "descricao": "Até que escala a subfase verificou que a classe está completa na MI (cumulativo)."
+        }
+      ],
+      "descricao": "Completude por subfase na MI 1:25.000 (Apêndice F.2.3 do RT 08/2026): a moldura da folha e o nível até o qual a subfase verificou que o conteúdo está completo. Uma linha por MI e subfase (unicidade na extensão)."
     }
   ]
 }

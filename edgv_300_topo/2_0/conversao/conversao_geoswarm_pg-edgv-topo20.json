@@ -12,15 +12,15 @@
       "fontes[0].endereco": "endereco",
       "fontes[0].metadados.altura": "altura",
       "fontes[0].metadados.pavimentos": "pavimentos",
-      "fontes": "fontes (extension; convertido por exportar_edgv.py)",
+      "fontes": "edgv.proveniencia_feicao (id_externo e atributos_originais) e uma carga em edgv.carga_fonte; convertido por exportar_edgv.py",
       "id_feicao": "geocodigo"
     },
-    "extension_mapping": {
-      "status_ciclo_vida": "2 (Em validacao) -- GeoSwarm e fase de PREPARO",
-      "validacao": "1 (Nao validada)",
-      "confirmacao_geometria": "2 se metodo_geo=coordenada_explicita e prioridade>=3, senao 1",
-      "confirmacao_atributos": "7 se corroboracoes>=2; 6 se corroboracoes=1; 3 se prioridade>=3; senao 1",
-      "fontes[].metodo_aquisicao": "4 conflacao/colaborativo; 9 geocodificado (nominatim/viacep); 5 insumo autoritativo; 9999 centroide"
+    "proveniencia_mapping": {
+      "_nota": "Topo 2.0 1.0.0: a feicao nao tem mais colunas de qualidade. Vale para a carga inteira o que e constante; o que varia por feicao (metodo_geo, prioridade, corroboracoes) vai em atributos_originais, de onde o SAP 3.0 deriva a confirmacao. Contrato para o exportar_edgv.py do repositorio geoswarm.",
+      "carga.validacao": "1 (Nao validada)",
+      "carga.confirmacao_geometria": "nula: varia por feicao (2 se metodo_geo=coordenada_explicita e prioridade>=3, senao 1)",
+      "carga.confirmacao_atributos": "nula: varia por feicao (7 se corroboracoes>=2; 6 se corroboracoes=1; 3 se prioridade>=3; senao 1)",
+      "carga.fonte": "GeoSwarm (metodo: 4 conflacao/colaborativo; 9 geocodificado nominatim/viacep; 5 insumo autoritativo; 9999 centroide)"
     }
   },
   "rules": [

@@ -4,15 +4,13 @@
 --
 -- Seções:
 --   1. Função explode_geom() + triggers
---   2. Domínios de qualidade e linhagem
---   3. Colunas de qualidade e linhagem (todas as tabelas edgv)
+--   2. Qualidade fora da feição (rev 1.0.0): o que saiu e para onde foi
+--   3. Coluna geocodigo (todas as tabelas edgv com geometria)
 --   4. Autoria e datas de edição: histórico do DSG Versioning (rev 0.19.0)
 --   5. Trigger preserva_geocodigo()
 --   6. Tabela de estilos (layer_styles)
 --   7. Tabelas auxiliares SAP / revisão / track
---   8. Metadados de qualidade da base contínua
---      (confiabilidade e escala máxima autoritativa calculadas na leitura,
---       completude por subfase; linhagem e depreciação no DSG Versioning)
+--   8. Proveniência da carga de fonte externa e completude por subfase
 --
 -- Rev 0.19.0: esta extensão não mantém mais autoria, datas de edição,
 -- linhagem nem depreciação. Numa base versionada pelo DSG Versioning
@@ -20,30 +18,14 @@
 -- Trigger que altera a linha com usuário ou relógio divergiria entre clones e
 -- gravaria o integrador como autor; por isso os triggers restantes só usam a
 -- própria linha.
+--
+-- Rev 1.0.0: a feição tem só geometria, atributos temáticos e geocodigo. O
+-- metadado de qualidade (validação, confirmações, acurácia, idade, fontes,
+-- confiabilidade, escala máxima) mora no SAP 3.0, ligado à feição pelo
+-- geocodigo. Desta extensão sai para o SAP só o que a carga de fonte externa
+-- sabe e o SAP não: a carga (edgv.carga_fonte) e a proveniência de cada
+-- feição (edgv.proveniencia_feicao), que o SAP lê na importação.
 --================================================================
-
--- Coluna 'fontes' é TEXT contendo um array JSON serializado (compatibilidade QGIS).
--- Para consultas com operadores JSON, usar cast: fontes::jsonb -> 0 ->> 'fonte'.
--- Estrutura de cada entrada no array JSON 'fontes':
--- {
---   "fonte": "DSG/1º CGEO",              -- Organização de origem (obrigatório)
---   "metodo_aquisicao": 1,                -- Código do dominios.metodo_aquisicao
---   "data_aquisicao": "2026-03-15",       -- Data da captura/incorporação
---   "data_confirmacao": "2026-04-01",     -- Data da confirmação (se houver)
---   "escala_fonte": 25000,                -- Denominador da escala fonte
---   "acuracia_planimetrica": 12.5,        -- Acurácia plan. da fonte em metros
---   "acuracia_altimetrica": 5.0,          -- Acurácia altim. da fonte em metros
---   "id_externo": "IBGE:4205407",         -- ID na base de origem
---   "fonte_url": "https://...",           -- URL da fonte
---   "observacao": null,                   -- Nota sobre esta fonte específica
---   "atributos_originais": {}             -- Tags/atributos originais da fonte
--- }
---
--- Exemplo OSM:
---   atributos_originais: {"highway":"secondary","surface":"asphalt","lanes":"2","ref":"BR-101"}
---
--- Exemplo Overture:
---   atributos_originais: {"class":"hospital","confidence":0.85,"height":12.5}
 
 --########################################################
 -- 1. Função explodir multi geometrias
@@ -110,100 +92,22 @@ BEGIN
 END$$;
 
 --########################################################
--- 2. Domínios de qualidade e linhagem
+-- 2. Qualidade fora da feição (rev 1.0.0)
+--    Saíram desta extensão as colunas de qualidade da feição, os domínios
+--    delas (status de ciclo de vida, validação, confirmação de geometria e
+--    de atributos, método de aquisição, confiabilidade) e as funções de
+--    cálculo na leitura. Os domínios e as funções migraram para o schema
+--    `qualidade` do banco do SAP 3.0 (1cgeo/controle_acervo), que guarda os
+--    eventos de qualidade de cada feição pelo geocodigo e calcula o estado.
+--    A tabela de completude virou a classe aux_completude_subfase_a do
+--    master. O changelog (seção 1.10) dá a lista completa e o incremento.
 --########################################################
 
--- 2.1 dominios.status_ciclo_vida
-CREATE TABLE IF NOT EXISTS dominios.status_ciclo_vida (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    CONSTRAINT status_ciclo_vida_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.status_ciclo_vida (code, code_name) VALUES
-    (1, 'Ativo (1)'),
-    (2, 'Em validação (2)'),
-    (3, 'Sob verificação (3)'),
-    (9999, 'A SER PREENCHIDO (9999)')
-ON CONFLICT DO NOTHING;
-
--- 2.2 dominios.tipo_validacao
-CREATE TABLE IF NOT EXISTS dominios.tipo_validacao (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    CONSTRAINT tipo_validacao_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.tipo_validacao (code, code_name) VALUES
-    (1, 'Não validada (1)'),
-    (2, 'Validação geométrica (2)'),
-    (3, 'Validação de atributos (3)'),
-    (4, 'Validação completa (4)'),
-    (9999, 'A SER PREENCHIDO (9999)')
-ON CONFLICT DO NOTHING;
-
--- 2.3 dominios.confirmacao_geometria
-CREATE TABLE IF NOT EXISTS dominios.confirmacao_geometria (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    nivel text,
-    CONSTRAINT confirmacao_geometria_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.confirmacao_geometria (code, code_name, nivel) VALUES
-    (1, 'Não confirmada (1)', NULL),
-    (2, 'Cruzamento com fonte autoritativa (2)', 'baixo'),
-    (3, 'Fotointerpretação (3)', 'medio'),
-    (4, 'Imagem 360° (4)', 'medio'),
-    (5, 'Campo visual (5)', 'alto'),
-    (9999, 'A SER PREENCHIDO (9999)', NULL)
-ON CONFLICT DO NOTHING;
-
--- 2.4 dominios.confirmacao_atributos
-CREATE TABLE IF NOT EXISTS dominios.confirmacao_atributos (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    nivel text,
-    CONSTRAINT confirmacao_atributos_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.confirmacao_atributos (code, code_name, nivel) VALUES
-    (1, 'Não confirmada (1)', NULL),
-    (2, 'Origem autoritativa - nome (2)', 'baixo'),
-    (3, 'Origem autoritativa - parcial (3)', 'baixo'),
-    (4, 'Parcial - fotointerpretação (4)', 'baixo'),
-    (5, 'Parcial - cruzamento nome (5)', 'baixo'),
-    (6, 'Parcial - cruzamento temático (6)', 'medio'),
-    (7, 'Parcial - cruzamento múltiplo (7)', 'medio'),
-    (8, 'Parcial - campo (8)', 'medio'),
-    (9, 'Completa - cruzamento (9)', 'alto'),
-    (10, 'Completa - campo (10)', 'alto'),
-    (9999, 'A SER PREENCHIDO (9999)', NULL)
-ON CONFLICT DO NOTHING;
-
--- 2.5 dominios.metodo_aquisicao (tabela de referência — usada dentro do JSON fontes)
-CREATE TABLE IF NOT EXISTS dominios.metodo_aquisicao (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    CONSTRAINT metodo_aquisicao_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.metodo_aquisicao (code, code_name) VALUES
-    (1, 'Extração por fotointerpretação (1)'),
-    (2, 'Levantamento de campo (2)'),
-    (3, 'Digitalização de carta (3)'),
-    (4, 'Insumo colaborativo (4)'),
-    (5, 'Insumo autoritativo (5)'),
-    (6, 'Insumo cooperativo (6)'),
-    (7, 'Insumo concessionária (7)'),
-    (8, 'Extração automática (8)'),
-    (9, 'Geocodificação (9)'),
-    (9999, 'A SER PREENCHIDO (9999)')
-ON CONFLICT DO NOTHING;
-
 --########################################################
--- 3. Colunas de qualidade e linhagem
---    Adicionadas a todas as tabelas edgv com geometria
+-- 3. Coluna geocodigo
+--    Adicionada a todas as tabelas edgv com geometria. É a identidade da
+--    feição no DSG Versioning e a chave com que o SAP 3.0 liga a ela os
+--    eventos e o estado de qualidade. Única por tabela.
 --########################################################
 
 DO $$DECLARE r record; t text;
@@ -212,25 +116,9 @@ BEGIN
               WHERE f_table_schema = 'edgv'
     LOOP
         t := r.f_table_name;
-        -- Colunas (IF NOT EXISTS para idempotência)
+        -- IF NOT EXISTS para idempotência
         EXECUTE 'ALTER TABLE edgv.' || quote_ident(t)
-            || ' ADD COLUMN IF NOT EXISTS geocodigo UUID NOT NULL DEFAULT uuid_generate_v4() UNIQUE'
-            || ', ADD COLUMN IF NOT EXISTS fontes TEXT NOT NULL DEFAULT ''[]'''
-            || ', ADD COLUMN IF NOT EXISTS status_ciclo_vida SMALLINT NOT NULL DEFAULT 1'
-            || ', ADD COLUMN IF NOT EXISTS validacao SMALLINT NOT NULL DEFAULT 1'
-            || ', ADD COLUMN IF NOT EXISTS confirmacao_geometria SMALLINT NOT NULL DEFAULT 1'
-            || ', ADD COLUMN IF NOT EXISTS confirmacao_atributos SMALLINT NOT NULL DEFAULT 1'
-            || ', ADD COLUMN IF NOT EXISTS acuracia_planimetrica REAL'
-            || ', ADD COLUMN IF NOT EXISTS acuracia_altimetrica REAL;';
-        -- FKs (nomes curtos para evitar truncamento em tabelas com nomes longos)
-        BEGIN EXECUTE 'ALTER TABLE edgv.' || quote_ident(t) || ' ADD CONSTRAINT ' || t || '_scv_fk FOREIGN KEY (status_ciclo_vida) REFERENCES dominios.status_ciclo_vida(code);';
-        EXCEPTION WHEN duplicate_object THEN NULL; END;
-        BEGIN EXECUTE 'ALTER TABLE edgv.' || quote_ident(t) || ' ADD CONSTRAINT ' || t || '_val_fk FOREIGN KEY (validacao) REFERENCES dominios.tipo_validacao(code);';
-        EXCEPTION WHEN duplicate_object THEN NULL; END;
-        BEGIN EXECUTE 'ALTER TABLE edgv.' || quote_ident(t) || ' ADD CONSTRAINT ' || t || '_cg_fk FOREIGN KEY (confirmacao_geometria) REFERENCES dominios.confirmacao_geometria(code);';
-        EXCEPTION WHEN duplicate_object THEN NULL; END;
-        BEGIN EXECUTE 'ALTER TABLE edgv.' || quote_ident(t) || ' ADD CONSTRAINT ' || t || '_ca_fk FOREIGN KEY (confirmacao_atributos) REFERENCES dominios.confirmacao_atributos(code);';
-        EXCEPTION WHEN duplicate_object THEN NULL; END;
+            || ' ADD COLUMN IF NOT EXISTS geocodigo UUID NOT NULL DEFAULT uuid_generate_v4() UNIQUE;';
     END LOOP;
 END$$;
 
@@ -434,235 +322,85 @@ ALTER TABLE public.aux_track_l OWNER TO postgres;
 GRANT SELECT ON TABLE public.aux_track_l TO public;
 
 --########################################################
--- 8. Metadados de qualidade da base contínua
---    Materializa o Apêndice C (confiabilidade, escala máxima autoritativa,
---    escala mínima de derivação, data de confirmação) e o Apêndice F.2.3
---    (completude por subfase) do RT 08/2026. A linhagem (Apêndices C.7 e G.4)
---    e a depreciação passaram ao DSG Versioning na rev 0.19.0.
+-- 8. Proveniência da carga de fonte externa e completude por subfase
+--    As duas tabelas de proveniência não têm geometria nem geocodigo: não
+--    são classe da base versionada. O SAP 3.0 as lê na importação de uma
+--    carga e passa o conteúdo aos eventos de qualidade (evento "fonte da
+--    carga") de cada feição.
 --########################################################
 
--- 8.1 dominios.confiabilidade (Apêndice C.4)
-CREATE TABLE IF NOT EXISTS dominios.confiabilidade (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    CONSTRAINT confiabilidade_pk PRIMARY KEY (code)
+-- 8.1 edgv.carga_fonte: uma linha por carga de fonte externa (OSM, Overture,
+--     IBGE, Natural Earth, ...), com o que vale para a carga inteira: a
+--     fonte (organização e produto), a data de referência, a escala, a
+--     acurácia e os níveis de validação e de confirmação que a fonte já
+--     traz. Os níveis são os códigos dos domínios do SAP 3.0 (schema
+--     qualidade), aqui SMALLINT sem chave estrangeira; nulo quer dizer que a
+--     carga não afirma aquela dimensão. O id é UUID, gerado por quem carrega
+--     ou pelo DEFAULT, para que cargas de bancos diferentes não colidam ao
+--     chegar à mesma base do SAP.
+CREATE TABLE IF NOT EXISTS edgv.carga_fonte (
+    id UUID NOT NULL DEFAULT uuid_generate_v4(),
+    nome TEXT NOT NULL,
+    fonte TEXT NOT NULL,
+    data_referencia DATE,
+    escala_denominador INTEGER,
+    acuracia_planimetrica REAL,
+    acuracia_altimetrica REAL,
+    validacao SMALLINT,
+    confirmacao_geometria SMALLINT,
+    confirmacao_atributos SMALLINT,
+    licenca TEXT,
+    CONSTRAINT carga_fonte_pk PRIMARY KEY (id)
 );
+ALTER TABLE edgv.carga_fonte OWNER TO postgres;
+GRANT ALL ON TABLE edgv.carga_fonte TO public;
 
--- Revisao 2026-07-12: 5 niveis (era 4). Os DOIS mais altos (Muito Alta, Alta)
--- sao os que qualificam para INDE (ver public.linha_derivacao). O nivel novo,
--- Muito Alta, separa o confirmado em campo de alta acuracia do meramente confirmado.
-INSERT INTO dominios.confiabilidade (code, code_name) VALUES
-    (1, 'Muito Alta (1)'),
-    (2, 'Alta (2)'),
-    (3, 'Média (3)'),
-    (4, 'Baixa (4)'),
-    (5, 'Indeterminada (5)')
-ON CONFLICT DO NOTHING;
-
--- 8.2 dominios.nivel_completude (Apêndice F.2.3). Hierarquia cumulativa;
---     ausencia_confirmada equivale a completa para todas as escalas.
-CREATE TABLE IF NOT EXISTS dominios.nivel_completude (
-    code smallint NOT NULL,
-    code_name text NOT NULL,
-    CONSTRAINT nivel_completude_pk PRIMARY KEY (code)
+-- 8.2 edgv.proveniencia_feicao: uma linha por feição carregada, com o id que
+--     ela tem na origem e o registro de origem inteiro (atributos_originais),
+--     onde sobrevive o atributo que não tem coluna no modelo. classe é o nome
+--     da tabela sem o schema (ex.: infra_via_deslocamento_l). É estática: a
+--     edição da feição não a altera. A chave estrangeira só é conferida no
+--     fim da transação, porque o FME pode gravar a carga e as feições em
+--     lotes de tabelas diferentes.
+CREATE TABLE IF NOT EXISTS edgv.proveniencia_feicao (
+    classe TEXT NOT NULL,
+    geocodigo UUID NOT NULL,
+    carga_id UUID NOT NULL,
+    id_externo TEXT,
+    atributos_originais JSONB,
+    CONSTRAINT proveniencia_feicao_pk PRIMARY KEY (classe, geocodigo, carga_id),
+    CONSTRAINT proveniencia_feicao_carga_fk FOREIGN KEY (carga_id)
+        REFERENCES edgv.carga_fonte (id) ON DELETE CASCADE
+        DEFERRABLE INITIALLY DEFERRED
 );
+CREATE INDEX IF NOT EXISTS proveniencia_feicao_externo_idx
+    ON edgv.proveniencia_feicao (carga_id, id_externo);
+ALTER TABLE edgv.proveniencia_feicao OWNER TO postgres;
+GRANT ALL ON TABLE edgv.proveniencia_feicao TO public;
 
-INSERT INTO dominios.nivel_completude (code, code_name) VALUES
-    (1, 'Não verificada (1)'),
-    (2, 'Ausência confirmada (2)'),
-    (3, 'Verificada 1:250.000 (3)'),
-    (4, 'Verificada 1:100.000 (4)'),
-    (5, 'Verificada 1:50.000 (5)'),
-    (6, 'Verificada 1:25.000 (6)')
-ON CONFLICT DO NOTHING;
-
--- 8.3 Colunas data_confirmacao e escala_minima_derivacao, em todas as tabelas
---     edgv com geometria. confiabilidade e escala_maxima_autoritativa não são
---     mais colunas (rev 0.19.0): são calculadas na leitura pelas funções de 8.4,
---     porque valor derivado gravado na linha geraria conflito falso no merge
---     e a escala expira com a idade, sem edição.
---     data_confirmacao é informada por quem confirma (a data da verificação
---     pode ser anterior à edição); nenhum trigger a preenche.
-DO $$DECLARE r record; t text;
-BEGIN
-    FOR r in select f_table_name from public.geometry_columns
-              WHERE f_table_schema = 'edgv'
-    LOOP
-        t := r.f_table_name;
-        EXECUTE 'ALTER TABLE edgv.' || quote_ident(t)
-            || ' ADD COLUMN IF NOT EXISTS data_confirmacao DATE'
-            || ', ADD COLUMN IF NOT EXISTS escala_minima_derivacao INTEGER;';
-    END LOOP;
+-- 8.3 Completude por subfase (Apêndice F.2.3 do RT 08/2026). É a classe
+--     edgv.aux_completude_subfase_a, gerada do master: a moldura da MI
+--     1:25.000, mi_25k, subfase e nivel_completude (cumulativo: 2 Ausência
+--     confirmada vale para toda escala, 3 a 6 = verificada até 1:250.000,
+--     1:100.000, 1:50.000, 1:25.000). Ganha o geocodigo pelo laço da seção 3,
+--     como toda classe. O master não gera unicidade composta, e uma MI tem um
+--     só nível por subfase: a restrição fica aqui.
+DO $$BEGIN
+    IF to_regclass('edgv.aux_completude_subfase_a') IS NOT NULL THEN
+        BEGIN
+            ALTER TABLE edgv.aux_completude_subfase_a
+                ADD CONSTRAINT aux_completude_subfase_a_uk UNIQUE (mi_25k, subfase);
+        EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL;
+        END;
+    END IF;
 END$$;
 
--- 8.4 Funções de qualidade calculadas na leitura (Apêndices C.4 e C.5).
---     Substituem o trigger computa_qualidade() e a rotina
---     recomputa_escala_idade() da 0.18.0. Uso, por feição:
---       public.confiabilidade_feicao(status_ciclo_vida, confirmacao_geometria,
---           confirmacao_atributos, acuracia_planimetrica)
---       public.escala_maxima_autoritativa(status_ciclo_vida, validacao,
---           confirmacao_geometria, confirmacao_atributos, acuracia_planimetrica,
---           data_confirmacao)
---     A idade da escala máxima conta da data_confirmacao: todo limiar de C.5
---     exige confirmação, e a última edição não mede a atualidade da
---     informação. Sem data_confirmacao não há escala máxima.
-
-CREATE OR REPLACE FUNCTION public.nivel_confirmacao(p_nivel text)
-  RETURNS smallint AS
-$BODY$
-    SELECT CASE p_nivel WHEN 'alto' THEN 3 WHEN 'medio' THEN 2 WHEN 'baixo' THEN 1 ELSE 0 END::smallint;
-$BODY$
-  LANGUAGE sql IMMUTABLE;
-ALTER FUNCTION public.nivel_confirmacao(text) OWNER TO postgres;
-GRANT EXECUTE ON FUNCTION public.nivel_confirmacao(text) TO PUBLIC;
-
--- Confiabilidade (C.4, revisao 2026-07-12: 5 niveis; os dois mais altos = INDE).
--- So confirmacao + acuracia (a temporalidade e criterio ORTOGONAL, aplicado
--- na derivacao do produto por public.linha_derivacao, nao aqui).
-CREATE OR REPLACE FUNCTION public.confiabilidade_feicao(
-    p_status_ciclo_vida smallint,
-    p_confirmacao_geometria smallint,
-    p_confirmacao_atributos smallint,
-    p_acuracia_planimetrica real)
-  RETURNS smallint AS
-$BODY$
-    WITH n AS (
-        SELECT coalesce((SELECT public.nivel_confirmacao(nivel) FROM dominios.confirmacao_geometria WHERE code = p_confirmacao_geometria), 0) AS g,
-               coalesce((SELECT public.nivel_confirmacao(nivel) FROM dominios.confirmacao_atributos WHERE code = p_confirmacao_atributos), 0) AS a
-    )
-    SELECT CASE
-        WHEN p_status_ciclo_vida = 3 THEN 5   -- Indeterminada (sob verificação)
-        WHEN g >= 3 AND a >= 3 AND p_acuracia_planimetrica <= 12.5 THEN 1   -- Muito Alta
-        WHEN g >= 2 AND a >= 2 AND p_acuracia_planimetrica <= 25 THEN 2     -- Alta
-        WHEN g >= 1 OR a >= 1 THEN 3                                        -- Média
-        ELSE 4                                                              -- Baixa
-    END::smallint FROM n;
-$BODY$
-  LANGUAGE sql STABLE;
-ALTER FUNCTION public.confiabilidade_feicao(smallint, smallint, smallint, real) OWNER TO postgres;
-GRANT EXECUTE ON FUNCTION public.confiabilidade_feicao(smallint, smallint, smallint, real) TO PUBLIC;
-
--- Escala máxima autoritativa (C.5). Só feição ativa, validação completa.
-CREATE OR REPLACE FUNCTION public.escala_maxima_autoritativa(
-    p_status_ciclo_vida smallint,
-    p_validacao smallint,
-    p_confirmacao_geometria smallint,
-    p_confirmacao_atributos smallint,
-    p_acuracia_planimetrica real,
-    p_data_confirmacao date,
-    p_data_referencia date DEFAULT CURRENT_DATE)
-  RETURNS integer AS
-$BODY$
-    WITH n AS (
-        SELECT coalesce((SELECT public.nivel_confirmacao(nivel) FROM dominios.confirmacao_geometria WHERE code = p_confirmacao_geometria), 0) AS g,
-               coalesce((SELECT public.nivel_confirmacao(nivel) FROM dominios.confirmacao_atributos WHERE code = p_confirmacao_atributos), 0) AS a,
-               (p_data_referencia - p_data_confirmacao) / 365.25 AS idade_anos
-    )
-    SELECT CASE
-        WHEN p_status_ciclo_vida IS DISTINCT FROM 1 OR p_validacao IS DISTINCT FROM 4
-             OR p_acuracia_planimetrica IS NULL OR p_data_confirmacao IS NULL THEN NULL
-        WHEN g >= 2 AND a >= 2 AND p_acuracia_planimetrica <= 12.5 AND idade_anos <= 5  THEN 25000
-        WHEN g >= 2 AND a >= 2 AND p_acuracia_planimetrica <= 25   AND idade_anos <= 7  THEN 50000
-        WHEN g >= 1 AND a >= 1 AND p_acuracia_planimetrica <= 50   AND idade_anos <= 8  THEN 100000
-        WHEN g >= 1 AND a >= 1 AND p_acuracia_planimetrica <= 125  AND idade_anos <= 10 THEN 250000
-    END FROM n;
-$BODY$
-  LANGUAGE sql STABLE;
-ALTER FUNCTION public.escala_maxima_autoritativa(smallint, smallint, smallint, smallint, real, date, date) OWNER TO postgres;
-GRANT EXECUTE ON FUNCTION public.escala_maxima_autoritativa(smallint, smallint, smallint, smallint, real, date, date) TO PUBLIC;
-
--- 8.5 Remoção dos objetos da 0.18.0 que gravavam valores derivados
+-- 8.4 Remoção dos objetos da 0.18.0 que gravavam valores derivados
 --     (os triggers c_computa_qualidade já foram removidos na seção 5).
 DROP FUNCTION IF EXISTS public.computa_qualidade();
 DROP FUNCTION IF EXISTS public.recomputa_escala_idade();
 
--- linha_derivacao(): linha de derivacao do produto POR FEICAO (revisao 2026-07-12,
---     ajustada na mesma data apos reflexao). A aptidao por feicao COLAPSA na
---     escala_maxima_autoritativa (C.5), que ja e confianca + temporalidade + validacao
---     resolvidas POR ESCALA. Nao ha mais gate flat de confiabilidade+idade: ele so
---     duplicava a escala_maxima e a CONTRADIZIA nas escalas grosseiras (100k/250k, que o
---     C.5 admite em confiabilidade Media). INDE quando a feicao e ativa e tem
---     escala_maxima_autoritativa (apta a alguma escala do SCN); senao Militar/expedito,
---     desde que o status nao seja sob verificacao (3). A confiabilidade
---     fica como rotulo legivel (top-2 Muito Alta/Alta = INDE de detalhe 25k/50k; Media =
---     INDE grosseiro 100k/250k). O TERRITORIO e criterio de AREA (nao aqui): fora do
---     Brasil e sempre llp_area_sem_dados_a para o INDE (obrigatorio; INDE nao tem dado
---     internacional). Retorna 'INDE', 'MILITAR' ou NULL (feicao sem produto).
-DROP FUNCTION IF EXISTS public.linha_derivacao(smallint, smallint, smallint, timestamptz, timestamptz);
-CREATE OR REPLACE FUNCTION public.linha_derivacao(
-    p_status_ciclo_vida smallint,
-    p_escala_maxima_autoritativa integer)
-  RETURNS text AS
-$BODY$
-    SELECT CASE
-        WHEN p_status_ciclo_vida = 3 THEN NULL   -- sob verificacao: sem produto
-        WHEN p_status_ciclo_vida = 1 AND p_escala_maxima_autoritativa IS NOT NULL THEN 'INDE'
-        ELSE 'MILITAR'
-    END;
-$BODY$
-  LANGUAGE sql STABLE;
-ALTER FUNCTION public.linha_derivacao(smallint, integer) OWNER TO postgres;
-GRANT EXECUTE ON FUNCTION public.linha_derivacao(smallint, integer) TO PUBLIC;
-
--- celula_publicavel_inde(): a TERCEIRA perna do INDE, de AREA (nao por feicao).
---     O produto INDE oficial de escala S so sai onde a celula MI 1:25.000 esta
---     verificada-completa em S (edgv.completude_subfase.nivel_completude, F.2.3),
---     alem da qualidade por feicao (linha_derivacao) e da aptidao de escala. Como
---     e espacial (por celula), nao entra em linha_derivacao: e filtro na derivacao,
---     cruzando a feicao com a celula pela grade MI. nivel_completude e cumulativo:
---     2 Ausencia confirmada = completa em qualquer escala; 3..6 = verificada ate
---     250k..25k. p_escala em denominador (250000, 100000, 50000, 25000).
-CREATE OR REPLACE FUNCTION public.celula_publicavel_inde(
-    p_nivel_completude smallint, p_escala integer)
-  RETURNS boolean AS
-$BODY$
-    SELECT CASE
-        WHEN p_nivel_completude = 2 THEN true          -- ausencia confirmada = completa
-        WHEN p_escala = 250000 THEN p_nivel_completude >= 3
-        WHEN p_escala = 100000 THEN p_nivel_completude >= 4
-        WHEN p_escala = 50000  THEN p_nivel_completude >= 5
-        WHEN p_escala = 25000  THEN p_nivel_completude >= 6
-        ELSE false
-    END;
-$BODY$
-  LANGUAGE sql IMMUTABLE;
-ALTER FUNCTION public.celula_publicavel_inde(smallint, integer) OWNER TO postgres;
-GRANT EXECUTE ON FUNCTION public.celula_publicavel_inde(smallint, integer) TO PUBLIC;
-
--- 8.6 Linhagem (Apêndices C.7 e G.4): desde a rev 0.19.0 a relação entre
---     predecessores e sucessores na divisão, na fusão e na migração é
---     registrada pelo DSG Versioning no mesmo evento da operação, com a
---     depreciação do original. A tabela edgv.linhagem_feicao saiu do modelo;
---     o incremento 0.19.0 do changelog a remove só se estiver vazia.
-
--- 8.7 edgv.completude_subfase (Apêndice F.2.3): verificação de completude
---     por subfase da linha de produção, na granularidade da MI 1:25.000.
-CREATE TABLE IF NOT EXISTS edgv.completude_subfase (
-    id BIGSERIAL PRIMARY KEY,
-    mi_25k VARCHAR(20) NOT NULL,
-    subfase VARCHAR(60) NOT NULL,
-    nivel_completude SMALLINT NOT NULL DEFAULT 1,
-    data_verificacao DATE,
-    operador VARCHAR(255),
-    observacao TEXT,
-    CONSTRAINT completude_subfase_uk UNIQUE (mi_25k, subfase),
-    CONSTRAINT completude_subfase_nc_fk FOREIGN KEY (nivel_completude) REFERENCES dominios.nivel_completude(code)
-);
-CREATE INDEX IF NOT EXISTS completude_subfase_mi_idx ON edgv.completude_subfase (mi_25k);
-ALTER TABLE edgv.completude_subfase OWNER TO postgres;
-GRANT ALL ON TABLE edgv.completude_subfase TO public;
-GRANT USAGE, SELECT ON SEQUENCE edgv.completude_subfase_id_seq TO public;
-
--- 8.8 escala_minima_derivacao (Apêndice C): menor escala do SCN em que a feição
---     deve aparecer na carta derivada (250000, 100000, 50000, 25000 ou NULL).
---     É o análogo cartográfico do min_zoom dos vector tiles: o par de qualidade
---     escala_maxima_autoritativa diz até que detalhe a feição é BOA o bastante;
---     escala_minima_derivacao diz a partir de que generalização ela é RELEVANTE
---     o bastante. Uma feição compõe a carta de escala S quando, em denominador,
---     escala_maxima_autoritativa <= S <= escala_minima_derivacao.
---
---     A coluna (adicionada em 8.3) NÃO é preenchida por trigger: o valor depende de atributos temáticos POR CLASSE (hierarquia
---     viária, população, dimensões, presença de nome), vários deles derivados
---     no build, exatamente como o min_zoom. Por isso é computada pelo mesmo
---     motor de regras por classe (zoom_model / pipeline de tiles), e não por
---     SQL genérico. O operador pode ajustar o valor calculado diretamente.
+-- 8.5 Linhagem (Apêndices C.7 e G.4): desde a rev 0.19.0 a relação entre
+--     predecessores e sucessores na divisão, na fusão, na migração e na
+--     reclassificação é registrada pelo DSG Versioning no mesmo evento da
+--     operação, com a depreciação do original.

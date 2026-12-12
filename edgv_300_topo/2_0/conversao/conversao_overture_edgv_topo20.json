@@ -9,7 +9,7 @@
     "match_strategy": "first_match_wins",
     "source_release": "2026-06-17.0",
     "edit_attributes_by_source": {
-      "_nota": "metodo_aquisicao e acuracia_planimetrica por (theme,type); o ETL carimba, nao a regra. status_ciclo_vida=2, validacao=1, confirmacao_geometria=1, confirmacao_atributos=1 para todos.",
+      "_nota": "Por (theme,type): acuracia_planimetrica e campo da CARGA (edgv.carga_fonte; o ETL abre uma carga por tema); metodo_aquisicao fica como registro documental do metodo, sem coluna desde a Topo 2.0 1.0.0. A carga declara validacao=1, confirmacao_geometria=1, confirmacao_atributos=1; a feicao nao guarda qualidade. O ETL carimba, nao a regra.",
       "base/land_cover": {
         "metodo_aquisicao": 8,
         "acuracia_planimetrica": 20.0,

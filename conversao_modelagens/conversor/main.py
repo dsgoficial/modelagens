@@ -70,10 +70,11 @@ def _read_source(config: dict) -> dict[str, gpd.GeoDataFrame]:
 
 def _write_destination(
     data: dict[str, gpd.GeoDataFrame], dest_config: dict, se_existir: str = "abortar",
-    report: ConversionReport = None,
+    report: ConversionReport = None, proveniencia: dict | None = None,
 ):
     if dest_config["type"] == "postgis":
-        write_postgis(data, dest_config, se_existir=se_existir, report=report)
+        write_postgis(data, dest_config, se_existir=se_existir, report=report,
+                      proveniencia=proveniencia)
     elif dest_config["type"] == "shapefile":
         # Shapefile não acumula: `to_file` reescreve o arquivo inteiro, então a
         # política de reexecução não se aplica.
@@ -101,11 +102,16 @@ def _convert_source_data(
     converter: FeatureConverter,
     report: ConversionReport,
     error_action: str,
-    quality_meta: dict | None = None,
+    prov_cfg: dict | None = None,
 ) -> list[dict]:
     """Converte todas as feições fonte, retornando lista de feições convertidas
-    com geometria original preservada (sem clip)."""
+    com geometria original preservada (sem clip).
+
+    Com `prov_cfg` (bloco `proveniencia` do último estágio), cada feição leva
+    em "prov" a tabela de origem, o id na origem e o registro de origem, que
+    `_build_output_gdfs` transforma em linha de edgv.proveniencia_feicao."""
     converted = []
+    id_col = (prov_cfg or {}).get("id_externo_coluna") or "id"
 
     for table_name, gdf in source_data.items():
         logger.info("Processando %s (%d feições)...", table_name, len(gdf))
@@ -158,17 +164,21 @@ def _convert_source_data(
                     k: v for k, v in mapped.items() if k not in _INTERNAL_KEYS
                 }
 
-                # Inject quality metadata for EDGV Topo 2.0
-                if quality_meta:
-                    output_attrs.update(quality_meta)
-
-                converted.append({
+                feat = {
                     "dest_type": dest_type,
                     "attrs": output_attrs,
                     "geometry": simple_geom,
                     "aggregate": mapped.get("AGGREGATE_GEOM", False),
                     "geom_type": geom_type,
-                })
+                }
+                if prov_cfg:
+                    feat["prov"] = {
+                        "tabela_origem": table_name,
+                        "id": attrs.get(id_col),
+                        "atributos": {k: v for k, v in attrs.items() if k != "feature_type"},
+                        "prefixo": prov_cfg.get("prefixo_id_externo") or "",
+                    }
+                converted.append(feat)
                 report.converted_features += 1
 
     return converted
@@ -216,6 +226,7 @@ def _clip_and_build_gdfs(
     clip_geom,
     dest_srid: int,
     target_srid: int | None,
+    prov_sink: dict | None = None,
 ) -> dict[str, gpd.GeoDataFrame]:
     """Aplica clip opcional e constrói GeoDataFrames de saída agrupados por dest_type."""
     output_data: dict[str, list[dict]] = {}
@@ -233,9 +244,10 @@ def _clip_and_build_gdfs(
             "geometry": geom,
             "aggregate": feat["aggregate"],
             "geom_type": feat["geom_type"],
+            "prov": feat.get("prov"),
         })
 
-    return _build_output_gdfs(output_data, dest_srid, target_srid)
+    return _build_output_gdfs(output_data, dest_srid, target_srid, prov_sink)
 
 
 def _segment_and_build_gdfs(
@@ -243,6 +255,7 @@ def _segment_and_build_gdfs(
     clip_geometries: list,
     source_srid: int,
     target_srid: int | None,
+    prov_sink: dict | None = None,
 ) -> dict[str, gpd.GeoDataFrame]:
     """Segmenta cada feição por cada moldura, produzindo um resultado unificado.
 
@@ -265,17 +278,50 @@ def _segment_and_build_gdfs(
                 "geometry": clipped,
                 "aggregate": feat["aggregate"],
                 "geom_type": feat["geom_type"],
+                "prov": feat.get("prov"),
             })
 
-    return _build_output_gdfs(output_data, source_srid, target_srid)
+    return _build_output_gdfs(output_data, source_srid, target_srid, prov_sink)
+
+
+def _id_externo(prov: dict) -> str | None:
+    if prov is None or prov.get("id") is None:
+        return None
+    return f"{prov.get('prefixo', '')}{prov['tabela_origem']}:{prov['id']}"
+
+
+def _geocodigo_da_linha(attrs: dict, vistos: set) -> str:
+    """Geocódigo da feição de saída: o que já veio no atributo (conversão de
+    Topo 2.0 para Topo 2.0 preserva o identificador), salvo se outro pedaço da
+    mesma feição já o usou; senão um uuid novo, gerado aqui para que a linha de
+    proveniência saiba a que feição aponta."""
+    atual = attrs.get("geocodigo")
+    if atual is not None:
+        try:
+            atual = str(uuid.UUID(str(atual)))
+        except (ValueError, AttributeError, TypeError):
+            atual = None
+    if atual is None or atual in vistos:
+        atual = str(uuid.uuid4())
+    vistos.add(atual)
+    return atual
 
 
 def _build_output_gdfs(
     output_data: dict[str, list[dict]],
     dest_srid: int,
     target_srid: int | None,
+    prov_sink: dict | None = None,
 ) -> dict[str, gpd.GeoDataFrame]:
-    """Constrói GeoDataFrames a partir dos dados de saída agrupados."""
+    """Constrói GeoDataFrames a partir dos dados de saída agrupados.
+
+    Com `prov_sink` (dict), cada linha de saída ganha `geocodigo` e o sink
+    recebe, por dest_type, a linha de proveniência de cada uma
+    ({geocodigo, id_externo, atributos_originais}). Feição segmentada por
+    moldura vira várias linhas, cada uma com o seu geocodigo e o mesmo
+    id_externo; feições agregadas viram uma, com os ids e os registros de
+    origem de todas.
+    """
     output_gdfs: dict[str, gpd.GeoDataFrame] = {}
 
     for dest_type, features in output_data.items():
@@ -291,10 +337,22 @@ def _build_output_gdfs(
                 groups.setdefault(attr_key, []).append(f)
 
             rows = []
+            vistos: set = set()
             for group_feats in groups.values():
                 geoms = [f["geometry"] for f in group_feats]
                 agg_geom = aggregate(geoms, group_feats[0].get("geom_type"))
                 row_attrs = dict(group_feats[0]["attrs"])
+                provs = [f["prov"] for f in group_feats if f.get("prov")]
+                if prov_sink is not None and provs:
+                    geocodigo = _geocodigo_da_linha(row_attrs, vistos)
+                    row_attrs["geocodigo"] = geocodigo
+                    ids = sorted({i for i in (_id_externo(p) for p in provs) if i})
+                    prov_sink.setdefault(dest_type, []).append({
+                        "geocodigo": geocodigo,
+                        "id_externo": ";".join(ids) or None,
+                        "atributos_originais": (provs[0]["atributos"] if len(provs) == 1
+                                                else [p["atributos"] for p in provs]),
+                    })
                 row_attrs["geometry"] = agg_geom
                 rows.append(row_attrs)
         else:
@@ -306,6 +364,7 @@ def _build_output_gdfs(
             # uuid novo para os demais, pois cada pedaco e uma feicao distinta no
             # banco de edicao.
             seen_ids: set = set()
+            vistos: set = set()
             rows = []
             for f in features:
                 attrs = f["attrs"]
@@ -315,6 +374,14 @@ def _build_output_gdfs(
                         attrs = {**attrs, "id": str(uuid.uuid4())}
                     else:
                         seen_ids.add(fid)
+                if prov_sink is not None and f.get("prov"):
+                    geocodigo = _geocodigo_da_linha(attrs, vistos)
+                    attrs = {**attrs, "geocodigo": geocodigo}
+                    prov_sink.setdefault(dest_type, []).append({
+                        "geocodigo": geocodigo,
+                        "id_externo": _id_externo(f["prov"]),
+                        "atributos_originais": f["prov"]["atributos"],
+                    })
                 rows.append({**attrs, "geometry": f["geometry"]})
 
         gdf = gpd.GeoDataFrame(rows, geometry="geometry")
@@ -420,29 +487,24 @@ def _export_report(report: ConversionReport, config: dict, suffix: str = ""):
         logger.info("Relatório exportado para: %s", report_json_path)
 
 
-def _build_quality_meta(qm_config: dict | None) -> dict | None:
-    """Monta o dicionário de metadados de qualidade injetado nas feições
-    (EDGV Topo 2.0). Retorna None se o estágio não declara quality_metadata."""
-    if not qm_config:
+CAMPOS_CARGA = (
+    "nome", "fonte", "data_referencia", "escala_denominador",
+    "acuracia_planimetrica", "acuracia_altimetrica", "validacao",
+    "confirmacao_geometria", "confirmacao_atributos", "licenca",
+)
+
+
+def _carga_da_proveniencia(prov_cfg: dict | None, stage: dict) -> dict | None:
+    """Monta a linha de edgv.carga_fonte desta execução (EDGV Topo 2.0 1.0.0),
+    com id UUID gerado aqui. None se o último estágio não declara
+    `proveniencia`."""
+    if not prov_cfg:
         return None
-    fonte_entry = {
-        "fonte": qm_config.get("fonte", "Desconhecida"),
-        "metodo_aquisicao": qm_config.get("metodo_aquisicao", 9999),
-        "data_aquisicao": qm_config.get("data_aquisicao"),
-        "escala_fonte": qm_config.get("escala_fonte"),
-        "acuracia_planimetrica": qm_config.get("acuracia_planimetrica"),
-        "observacao": qm_config.get("observacao"),
-    }
-    # acuracia_planimetrica appears both inside fontes (per-source)
-    # and as a top-level column (feature-level, used for confiabilidade)
-    return {
-        "fontes": json.dumps([fonte_entry], ensure_ascii=False),
-        "status_ciclo_vida": qm_config.get("status_ciclo_vida", 1),
-        "validacao": qm_config.get("validacao", 1),
-        "confirmacao_geometria": qm_config.get("confirmacao_geometria", 1),
-        "confirmacao_atributos": qm_config.get("confirmacao_atributos", 1),
-        "acuracia_planimetrica": qm_config.get("acuracia_planimetrica"),
-    }
+    carga = {c: prov_cfg.get(c) for c in CAMPOS_CARGA}
+    if not carga["nome"]:
+        carga["nome"] = f"{prov_cfg['fonte']} ({_stage_label(stage)})"
+    carga["id"] = str(uuid.uuid4())
+    return carga
 
 
 def _stage_label(stage: dict) -> str:
@@ -466,8 +528,8 @@ def _run_stage_transform(
     mapping_dict = load_mapping(stage["mapping_file"])
     logger.info("Mapeamento carregado: %s", stage["mapping_file"])
     converter = FeatureConverter(mapping_dict, stage["direction"])
-    quality_meta = _build_quality_meta(stage.get("quality_metadata"))
-    return _convert_source_data(data, converter, report, error_action, quality_meta)
+    return _convert_source_data(data, converter, report, error_action,
+                                stage.get("proveniencia"))
 
 
 def _portao_dominio(config: dict, ignorar: bool):
@@ -557,24 +619,44 @@ def run(config_path: str, se_existir: str = "abortar", ignorar_dominio: bool = F
 
     logger.info("Processadas %d feições", len(converted))
 
+    proveniencia = _preparar_proveniencia(final_stage)
+
     if "segment_clip" in config:
-        _run_segment(config, converted, source_srid, target_srid, report, se_existir)
+        _run_segment(config, converted, source_srid, target_srid, report, se_existir,
+                     proveniencia)
     elif "batch_clip" in config:
         _run_batch(config, converted, source_srid, target_srid, report, se_existir)
     else:
-        _run_single(config, converted, source_srid, target_srid, report, se_existir)
+        _run_single(config, converted, source_srid, target_srid, report, se_existir,
+                    proveniencia)
 
     return report
 
 
-def _run_single(config, converted, source_srid, target_srid, report, se_existir="abortar"):
+def _preparar_proveniencia(final_stage: dict) -> dict | None:
+    """{carga, linhas} que o escritor PostGIS grava nas tabelas de
+    proveniência; `linhas` é o sink que `_build_output_gdfs` enche."""
+    prov_cfg = final_stage.get("proveniencia")
+    carga = _carga_da_proveniencia(prov_cfg, final_stage)
+    if carga is None:
+        return None
+    logger.info("Carga %s (%s): proveniência em edgv.carga_fonte e "
+                "edgv.proveniencia_feicao", carga["id"], carga["fonte"])
+    return {"carga": carga, "linhas": {}}
+
+
+def _run_single(config, converted, source_srid, target_srid, report, se_existir="abortar",
+                proveniencia=None):
     """Modo normal: clip único opcional + escrita em um destino."""
     clip_geom = _load_clip_geometry(config)
 
-    output_gdfs = _clip_and_build_gdfs(converted, clip_geom, source_srid, target_srid)
+    output_gdfs = _clip_and_build_gdfs(
+        converted, clip_geom, source_srid, target_srid,
+        proveniencia["linhas"] if proveniencia else None,
+    )
 
     logger.info("Escrevendo %d classes destino...", len(output_gdfs))
-    _write_destination(output_gdfs, config["destination"], se_existir, report)
+    _write_destination(output_gdfs, config["destination"], se_existir, report, proveniencia)
 
     _export_report(report, config)
 
@@ -624,7 +706,8 @@ def _run_batch(config, converted, source_srid, target_srid, report, se_existir="
     _export_report(report, config)
 
 
-def _run_segment(config, converted, source_srid, target_srid, report, se_existir="abortar"):
+def _run_segment(config, converted, source_srid, target_srid, report, se_existir="abortar",
+                 proveniencia=None):
     """Modo segmentação: recorta cada feição por cada moldura, resultado unificado.
 
     Transforma um banco contínuo em contíguo — feições são segmentadas nas
@@ -636,6 +719,7 @@ def _run_segment(config, converted, source_srid, target_srid, report, se_existir
 
     output_gdfs = _segment_and_build_gdfs(
         converted, clip_geometries, source_srid, target_srid,
+        proveniencia["linhas"] if proveniencia else None,
     )
 
     feat_count = sum(len(gdf) for gdf in output_gdfs.values())
@@ -644,7 +728,7 @@ def _run_segment(config, converted, source_srid, target_srid, report, se_existir
         len(output_gdfs), feat_count, len(converted),
     )
 
-    _write_destination(output_gdfs, config["destination"], se_existir, report)
+    _write_destination(output_gdfs, config["destination"], se_existir, report, proveniencia)
     _export_report(report, config)
 
 

@@ -221,14 +221,40 @@ Só texto: nenhum código, tabela, coluna ou restrição muda, e os crosswalks c
 
 Os mesmos erros seguem na Topo 1.4, de onde a 2.0 os herdou, e lá não foram corrigidos (o `estacão` do `filter` também na Topo 1.3 e no multiescala legados). A EDGV 3.0 grafa certo onde tem o valor ("Potsdam 1930", "Radiossonda - RS").
 
-### 1.10 Rev 1.0.0 (2026-12-07): a carta ortoimagem passa a ser feita na Topo 2.0
+### 1.10 Rev 1.0.0 (2026-12-07, revista em 2026-12-12): a carta ortoimagem na Topo 2.0 e a qualidade fora da feição
+
+A revisão 1.0.0 ainda não foi lançada, e reúne duas mudanças: a carta ortoimagem passa a ser feita na Topo 2.0 (2026-12-07) e o metadado de qualidade sai da feição para o SAP 3.0 (2026-12-12).
+
+#### A carta ortoimagem passa a ser feita na Topo 2.0
 
 A EDGV Orto 3.0 deixa de existir como modelagem (decisão do Chefe da DGEO, 2026-12-07). O CDGV da ortoimagem e a carta ortoimagem passam a usar a Topo 2.0, em linhas de produção próprias, e o corte do produto (via federal e estadual, drenagem e massa d'água com nome e o resto) é aplicado na conversão para o banco de edição, pelo mapa `conversao_pg-edgv-topo20_pg-edgv-topo20-carta-orto.json` do repositório de modelagens. Os nove exclusivos da Orto 3.0 já tinham equivalente na Topo 2.0, separados por `tipo` (`llp_localidade`, `llp_limite_especial`, `edicao_limite_especial_l`), menos dois itens de edição, que entram agora:
 
 - **Nova tabela `edicao_articulacao_imagem_a`** (seção 2): a articulação das imagens que compõem o mosaico da carta, criada à mão na edição. Oito atributos de texto, os mesmos da Orto 2.5 e da 3.0.
 - **`cor_buffer` (varchar) e `tamanho_buffer` (real) em `edicao_texto_generico_p` e `_l`**: as ferramentas de rótulo do Ferramentas de Edição (branch `qgis4`) abortam sem eles no produto "Carta Ortoimagem", e os estilos de impressão da carta orto leem `cor_buffer`. Nulos e sem domínio; a carta topográfica não os usa.
 
-Incremento sobre um banco 0.20.x (a 1.0.0 é a primeira versão estável, e o número salta de 0.21 para 1.0 por decisão do Chefe da DGEO, 2026-12-07):
+#### A qualidade sai da feição (2026-12-12)
+
+A feição passa a ter só geometria, atributos temáticos e `geocodigo` (decisão do Chefe da DGEO, 2026-12-12). O metadado de qualidade passa a ser atestado pela conclusão da atividade no SAP 3.0 (1cgeo/controle_acervo), conforme a configuração da subfase, e não digitado pelo operador; a fonte e a acurácia vêm do insumo da UT ou da carga. O SAP guarda os eventos de qualidade de cada feição pelo `geocodigo` e calcula o estado.
+
+| O que sai | Onde passa a morar |
+|-----------|--------------------|
+| Colunas `fontes`, `status_ciclo_vida`, `validacao`, `confirmacao_geometria`, `confirmacao_atributos`, `acuracia_planimetrica`, `acuracia_altimetrica`, `data_confirmacao`, `escala_minima_derivacao`, com as FKs | Estado da feição no schema `qualidade` do SAP 3.0; o que a carga de fonte externa sabe vai para `edgv.carga_fonte` e `edgv.proveniencia_feicao` |
+| Domínios `status_ciclo_vida`, `tipo_validacao`, `confirmacao_geometria`, `confirmacao_atributos`, `metodo_aquisicao`, `confiabilidade` | Os de nível migram para o SAP 3.0; `metodo_aquisicao` fica só como documentação dos crosswalks |
+| Funções `nivel_confirmacao()`, `confiabilidade_feicao()`, `escala_maxima_autoritativa()`, `linha_derivacao()`, `celula_publicavel_inde()` | Schema `qualidade` do SAP 3.0 |
+| Tabela `edgv.completude_subfase` da extensão | Classe `aux_completude_subfase_a` do master (abaixo) |
+
+- **Fica `geocodigo`**, com `preserva_geocodigo()`: é a chave com que o SAP liga os eventos à feição.
+- **Entram na extensão duas tabelas auxiliares sem geometria**, que não são classe da base e que o SAP lê na importação:
+  - `edgv.carga_fonte`: uma linha por carga de fonte externa (`id` UUID gerado no cliente, `nome`, `fonte`, `data_referencia`, `escala_denominador`, `acuracia_planimetrica`, `acuracia_altimetrica`, `validacao`, `confirmacao_geometria`, `confirmacao_atributos`, `licenca`). Os níveis são SMALLINT sem FK, porque o domínio mora no SAP, e nulo quer dizer que a carga não afirma.
+  - `edgv.proveniencia_feicao`: uma linha por feição carregada (`classe`, `geocodigo`, `carga_id`, `id_externo`, `atributos_originais` JSONB), PK (`classe`, `geocodigo`, `carga_id`), FK para a carga adiável até o fim da transação.
+- **Nova classe `aux_completude_subfase_a`** (polígono da moldura da MI 1:25.000, `mi_25k`, `subfase`, `nivel_completude` com o domínio `nivel_completude`, que ganha o 9999 de todo domínio do master). O `UNIQUE (mi_25k, subfase)` fica na extensão, como `aux_completude_subfase_a_uk`. Saem `data_verificacao` e `operador`, que são fato do histórico, como na 0.19.0. A classe ganha `geocodigo` pelo laço da extensão, como toda classe com geometria.
+- **Os carregadores e crosswalks** deixam de gravar `fontes` e as constantes de qualidade na feição. Cada carga grava uma linha em `carga_fonte` e uma em `proveniencia_feicao` por feição (o id na fonte e os atributos originais), e as constantes de qualidade das 19 regras da BC25 passam a ser campos da carga (`metadados.carga` do crosswalk). Como `explode_geom()` divide a multiparte e dá a cada parte um `geocodigo` novo, os carregadores dividem a geometria antes de inserir e ligam a proveniência pelo `geocodigo` devolvido. O tradutor do FME grava a proveniência num arquivo ao lado (`carregar_proveniencia.py` a leva ao banco), e o conversor de modelagens troca o bloco `quality_metadata` pelo `proveniencia`.
+- **A reconciliação** da carga do IBGE conta `count(DISTINCT id_externo)` em `edgv.proveniencia_feicao`, e não mais `fontes->id_externo`.
+- **Os tiles** deixam de calcular e exportar `confiabilidade`.
+
+#### Incremento
+
+Incremento sobre um banco 0.20.x (a 1.0.0 é a primeira versão estável, e o número salta de 0.21 para 1.0 por decisão do Chefe da DGEO, 2026-12-07). O bloco inteiro, com a saída da qualidade, está na seção 8; abaixo, a parte da carta ortoimagem:
 
 ```sql
 CREATE TABLE edgv.edicao_articulacao_imagem_a(
@@ -256,7 +282,7 @@ UPDATE public.db_metadata SET dbimplversion = '1.0.0';
 ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.0.0';
 ```
 
-Depois do incremento, rode de novo a extensão (`edgv_topo_20_extension.sql`): as colunas de qualidade e os gatilhos percorrem as tabelas de `geometry_columns` e pegam a tabela nova. Nenhuma conversão de fonte externa muda, porque nenhuma alimenta as duas classes de edição.
+Depois do incremento, rode de novo a extensão (`edgv_topo_20_extension.sql`): o `geocodigo` e os gatilhos percorrem as tabelas de `geometry_columns` e pegam as tabelas novas, e a seção 8 cria `carga_fonte`, `proveniencia_feicao` e o `UNIQUE` da completude. O incremento apaga as colunas de qualidade gravadas: numa base viva, leve-as antes para a importação do SAP 3.0.
 
 ## 2. Novas tabelas
 
@@ -683,7 +709,7 @@ Bug originado em `mastergen.py`: o gerador anexa `9999` aos valores do CHECK sem
 | Campo | 1.4 | 2.0 |
 |-------|-----|-----|
 | `edgvversion` | EDGV 3.0 Topo | EDGV Topo 2.0 |
-| `dbimplversion` | 1.4.4 | 0.20.1 |
+| `dbimplversion` | 1.4.4 | 1.0.0 |
 
 > Rev 2026-07-26: `dbimplversion` corrigido para 0.15.0. A tabela dizia 0.14.0
 > enquanto o `edgv_topo_20.sql` já gravava 0.15.0 desde as revisões do cemitério
@@ -1558,10 +1584,16 @@ UPDATE public.db_metadata SET dbimplversion = '0.20.1';
 ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '0.20.1';
 
 -- ===========================================
--- Incremento 1.0.0 (2026-12-07)
+-- Incremento 1.0.0 (2026-12-07, revisto em 2026-12-12)
 -- A carta ortoimagem passa à Topo 2.0 (seção 1.10): tabela
--- edicao_articulacao_imagem_a e o buffer do texto genérico. Depois, rode de
--- novo a extensão para a tabela nova ganhar as colunas de qualidade.
+-- edicao_articulacao_imagem_a e o buffer do texto genérico. A qualidade sai
+-- da feição para o SAP 3.0, e a completude vira a classe
+-- aux_completude_subfase_a. Depois deste bloco, reaplique
+-- edgv_topo_20_extension.sql: ela dá o geocodigo às tabelas novas e cria
+-- edgv.carga_fonte, edgv.proveniencia_feicao e o UNIQUE da completude.
+-- ATENÇÃO: o DROP das colunas de qualidade e da edgv.completude_subfase apaga
+-- o que estiver gravado nelas. Numa base viva, exporte-as antes para a
+-- importação do SAP 3.0.
 -- ===========================================
 CREATE TABLE edgv.edicao_articulacao_imagem_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -1583,6 +1615,71 @@ ALTER TABLE edgv.edicao_articulacao_imagem_a OWNER TO postgres;
 
 ALTER TABLE edgv.edicao_texto_generico_p ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
 ALTER TABLE edgv.edicao_texto_generico_l ADD COLUMN cor_buffer varchar(255), ADD COLUMN tamanho_buffer real;
+
+-- Qualidade fora da feição: as nove colunas (com elas saem as FKs e os
+-- índices), as cinco funções e os domínios que só elas usavam.
+DO $$DECLARE r record;
+BEGIN
+    FOR r IN SELECT f_table_name FROM public.geometry_columns WHERE f_table_schema = 'edgv' LOOP
+        EXECUTE format('ALTER TABLE edgv.%I'
+            ' DROP COLUMN IF EXISTS fontes, DROP COLUMN IF EXISTS status_ciclo_vida,'
+            ' DROP COLUMN IF EXISTS validacao, DROP COLUMN IF EXISTS confirmacao_geometria,'
+            ' DROP COLUMN IF EXISTS confirmacao_atributos, DROP COLUMN IF EXISTS acuracia_planimetrica,'
+            ' DROP COLUMN IF EXISTS acuracia_altimetrica, DROP COLUMN IF EXISTS data_confirmacao,'
+            ' DROP COLUMN IF EXISTS escala_minima_derivacao',
+            r.f_table_name);
+    END LOOP;
+END$$;
+
+DROP FUNCTION IF EXISTS public.celula_publicavel_inde(smallint, integer);
+DROP FUNCTION IF EXISTS public.linha_derivacao(smallint, integer);
+DROP FUNCTION IF EXISTS public.escala_maxima_autoritativa(smallint, smallint, smallint, smallint, real, date, date);
+DROP FUNCTION IF EXISTS public.confiabilidade_feicao(smallint, smallint, smallint, real);
+DROP FUNCTION IF EXISTS public.nivel_confirmacao(text);
+
+DROP TABLE IF EXISTS dominios.status_ciclo_vida;
+DROP TABLE IF EXISTS dominios.tipo_validacao;
+DROP TABLE IF EXISTS dominios.confirmacao_geometria;
+DROP TABLE IF EXISTS dominios.confirmacao_atributos;
+DROP TABLE IF EXISTS dominios.metodo_aquisicao;
+DROP TABLE IF EXISTS dominios.confiabilidade;
+
+-- A completude vira classe do master. O domínio fica, com o 9999.
+DROP TABLE IF EXISTS edgv.completude_subfase;
+
+CREATE TABLE IF NOT EXISTS dominios.nivel_completude (
+	 code smallint NOT NULL,
+	 code_name text NOT NULL,
+	 CONSTRAINT nivel_completude_pk PRIMARY KEY (code)
+);
+INSERT INTO dominios.nivel_completude (code,code_name) VALUES
+	(1,'Não verificada (1)'),
+	(2,'Ausência confirmada (2)'),
+	(3,'Verificada 1:250.000 (3)'),
+	(4,'Verificada 1:100.000 (4)'),
+	(5,'Verificada 1:50.000 (5)'),
+	(6,'Verificada 1:25.000 (6)'),
+	(9999,'A SER PREENCHIDO (9999)')
+ON CONFLICT DO NOTHING;
+ALTER TABLE dominios.nivel_completude OWNER TO postgres;
+
+CREATE TABLE edgv.aux_completude_subfase_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 mi_25k varchar(20) NOT NULL,
+	 subfase varchar(60) NOT NULL,
+	 nivel_completude smallint NOT NULL,
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT aux_completude_subfase_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX aux_completude_subfase_a_geom ON edgv.aux_completude_subfase_a USING gist (geom);
+ALTER TABLE edgv.aux_completude_subfase_a OWNER TO postgres;
+ALTER TABLE edgv.aux_completude_subfase_a
+	 ADD CONSTRAINT aux_completude_subfase_a_nivel_completude_fk FOREIGN KEY (nivel_completude)
+	 REFERENCES dominios.nivel_completude (code) MATCH FULL
+	 ON UPDATE NO ACTION ON DELETE NO ACTION;
+ALTER TABLE edgv.aux_completude_subfase_a ALTER COLUMN nivel_completude SET DEFAULT 9999;
 
 UPDATE public.db_metadata SET dbimplversion = '1.0.0';
 ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.0.0';
