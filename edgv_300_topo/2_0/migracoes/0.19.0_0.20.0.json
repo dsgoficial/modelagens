@@ -1,0 +1,67 @@
+{
+  "format": "dsg-migration/1",
+  "model": "EDGV Topo 2.0",
+  "from": {
+    "version": "0.19.0",
+    "master_sha256": "1ae208adcd337e507294f31af31fb441a8b41ac01fd0ce38a3c53a541b622360",
+    "commit": "ef1c270"
+  },
+  "to": {
+    "version": "0.20.0",
+    "master_sha256": "2ea40bb0a67488f1c8e4d705327c830467e2456e1ed16f4d9256779a3be939c4",
+    "commit": "d244b66"
+  },
+  "author": "dinizime",
+  "generated_by": "gerar_roteiro.py",
+  "note": "Roteiro retroativo: a 0.20.0 saiu em 2026-09-30 sem roteiro e sem UPDATE do limite_legal. Escrito em 2026-12-12 sobre a saída do gerador, como fixture das provas do motor; as três decisões estão nos passos.",
+  "steps": [
+    {
+      "op": "swap_domain",
+      "classes": [
+        "edgv.delimitador_massa_dagua_l",
+        "edgv.elemnat_trecho_drenagem_l",
+        "edgv.infra_ferrovia_l",
+        "edgv.infra_via_deslocamento_l",
+        "edgv.llp_delimitacao_fisica_l"
+      ],
+      "field": "limite_legal",
+      "from_domain": "booleano",
+      "to_domain": "tipo_limite_legal",
+      "map": {
+        "1": 9999,
+        "2": 97,
+        "9999": 9999
+      },
+      "unmapped": "refuse",
+      "loss": {
+        "accept": true,
+        "reason": "Sim (1) dizia que a linha é limite, mas não o nível; vai a A SER PREENCHIDO (9999) para o operador dar o nível."
+      }
+    },
+    {
+      "op": "narrow_allowed",
+      "class": "edgv.centroide_limite_legal_p",
+      "field": "tipo",
+      "map": {
+        "5": 9999,
+        "6": 9999,
+        "7": 9999
+      },
+      "loss": {
+        "accept": true,
+        "reason": "O centroide é de área (país, UF, município, distrito) e passa a aceitar só 1 a 4; o limite marítimo (5 a 7) não tem área, e a feição vai a A SER PREENCHIDO para o operador dar o nível."
+      }
+    },
+    {
+      "op": "remove_field",
+      "classes": [
+        "edgv.infra_trecho_hidroviario_l"
+      ],
+      "field": "situacao_fisica",
+      "loss": {
+        "accept": true,
+        "reason": "A hidrovia sobre a drenagem passa a atributo do trecho de drenagem, e a situação física sai da classe da hidrovia em água sem eixo (changelog 1.8)."
+      }
+    }
+  ]
+}
