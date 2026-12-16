@@ -157,8 +157,9 @@ A lista viva esta em `criador_bancos/models.py` e no enum `model` do
 |---|---|
 | `edgv_300` | EDGV 3.0 |
 | `edgv_300_topo_14` | EDGV 3.0 Topo 1.4 |
-| `edgv_300_topo_20` | EDGV 3.0 Topo 2.0 |
 | `edgv_300_orto_25` | EDGV 3.0 Orto 2.5 |
+
+A EDGV Topo 2.0 não está aqui desde 2026-12-16: o modelo, o SQL, os roteiros de migração e o mapa do corte da carta ortoimagem vivem no SAP 3.0 (`1cgeo/controle_acervo`, pasta `modelo/`), que cria o banco dela.
 
 ## O que editar nos configs
 

@@ -16,12 +16,9 @@ MODELS = {
         "extension": os.path.join(_BASE, "edgv_300_topo", "1_4", "edgv_300_topo_extension_14.sql"),
         "default_srid": 4674,
     },
-    "edgv_300_topo_20": {
-        # Desde a 1.1.0 o modelo é só o DDL: geocodigo no próprio CREATE TABLE,
-        # sem extensão, gatilho nem tabela fora de edgv e dominios.
-        "sql": os.path.join(_BASE, "edgv_300_topo", "2_0", "edgv_topo_20.sql"),
-        "default_srid": 4674,
-    },
+    # A EDGV Topo 2.0 saiu deste repositório em 2026-12-16 (decisão do Chefe da
+    # DGEO): o modelo, o SQL e os roteiros vivem no SAP 3.0 (1cgeo/controle_acervo,
+    # pasta modelo/edgv_topo_20/), que cria o banco dela.
     "edgv_300_orto_25": {
         "sql": os.path.join(_BASE, "edgv_300_orto", "2_5", "edgv_300_orto_25.sql"),
         "extension": os.path.join(_BASE, "edgv_300_orto", "2_5", "edgv_300_orto_extension_25.sql"),

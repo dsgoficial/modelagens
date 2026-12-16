@@ -1,6 +1,6 @@
 # EDGV 3.0 Topo 1.4: changelog
 
-A Topo 1.4 é o perfil topográfico de produção que antecede a [EDGV Topo 2.0](../2_0/edgv_topo_20_changelog.md) e segue em uso na transição do ferramental. Este arquivo começa na 1.4.7. O histórico anterior está no `git log` desta pasta.
+A Topo 1.4 é o perfil topográfico de produção que antecede a EDGV Topo 2.0 (que vive no SAP 3.0, `1cgeo/controle_acervo`, pasta `modelo/edgv_topo_20/`, desde 2026-12-16) e segue em uso na transição do ferramental. Este arquivo começa na 1.4.7. O histórico anterior está no `git log` desta pasta.
 
 O `edgv_300_topo_14.sql` NÃO se regenera do master: ele tem um CHECK de `llp_localidade_a.tipo` (1 a 4) feito à mão na 1.4.6, que o `mastergen.py` não produz. Mudança de texto entra pelos dois arquivos, por troca literal.
 

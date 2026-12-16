@@ -27,11 +27,10 @@
         },
         "model": {
           "type": "string",
-          "description": "Chave do modelo EDGV em criador_bancos/models.py, que aponta o .sql e, quando o modelo tem, o _extension.sql a executar (a EDGV Topo 2.0 não tem desde a 1.1.0).",
+          "description": "Chave do modelo EDGV em criador_bancos/models.py, que aponta o .sql e, quando o modelo tem, o _extension.sql a executar. A EDGV Topo 2.0 não está aqui: o banco dela é criado pelo SAP 3.0.",
           "enum": [
             "edgv_300",
             "edgv_300_topo_14",
-            "edgv_300_topo_20",
             "edgv_300_orto_25"
           ]
         },
