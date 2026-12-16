@@ -17,8 +17,9 @@ MODELS = {
         "default_srid": 4674,
     },
     "edgv_300_topo_20": {
+        # Desde a 1.1.0 o modelo é só o DDL: geocodigo no próprio CREATE TABLE,
+        # sem extensão, gatilho nem tabela fora de edgv e dominios.
         "sql": os.path.join(_BASE, "edgv_300_topo", "2_0", "edgv_topo_20.sql"),
-        "extension": os.path.join(_BASE, "edgv_300_topo", "2_0", "edgv_topo_20_extension.sql"),
         "default_srid": 4674,
     },
     "edgv_300_orto_25": {

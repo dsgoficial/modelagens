@@ -2,6 +2,20 @@
 
 Mudanças no schema de dados entre EDGV Topo 1.4 e EDGV Topo 2.0. Apenas modelagem (tabelas, colunas, domínios, constraints).
 
+## Convenção de revisão
+
+Vale para toda revisão publicada depois da 1.0.0. O motor de versionamento do SAP 3.0 recusa revisão destrutiva sem roteiro, e quem publica a EDGV escreve o roteiro junto com a revisão.
+
+1. **Uma versão, um master.** Mudou o master depois de publicado, troque `versao`: o motor recusa rótulo igual com modelo diferente (`label_reused`).
+2. **Gere o roteiro** a partir dos dois masters: `python schema/scripts/gerar_roteiro.py --de <commit da versão anterior>:schema/master_file_topo_20.json --para schema/master_file_topo_20.json --autor <login>`. O gerador classifica cada diferença em aditiva ou destrutiva, imprime o resumo e grava `schema/migracoes/<de>_<para>.json` quando há passo destrutivo. Ele nunca sobrescreve um roteiro que já existe.
+3. **Decida cada passo com `todo`.** Escreva a decisão (o destino de cada código, o motivo da perda, a disposição da classe, o renome confirmado ou trocado por `remove_field`) e apague o `todo`. O gerador deixa o campo da decisão de fora, então apagar só o `todo` não completa o roteiro.
+4. **Complete o que o master não mostra.** A coluna que a extensão SQL acrescenta por laço não está no master (as nove de qualidade até a 1.0.0, as seis de autoria até a 0.19.0): o gerador só avisa que a extensão mudou, e o passo se escreve à mão. Dado existente que recebe valor diferente do DEFAULT (o `simb_ponto` da 0.16.0 recebeu 2) pede `add_field` com o `initial`. A autoridade é a simulação da publicação no SAP 3.0, que devolve `script_missing` com o esqueleto do que falta.
+5. **Valide** com `python schema/scripts/gerar_roteiro.py --validar schema/migracoes/<de>_<para>.json --de <...> --para <...>` até sair "Roteiro completo.". O esquema é `schema/scripts/dsg-migration-1.schema.json`.
+6. **Cite no changelog.** A seção da revisão fecha com a linha que o gerador imprime: `Roteiro: migracoes/<de>_<para>.json (N passos destrutivos)` ou `Roteiro: nenhum (aditiva)`.
+7. **Publique as duas cópias no mesmo lançamento**: `schema/migracoes/` aqui e `edgv_300_topo/2_0/migracoes/` no repositório modelagens, de onde o servidor do SAP 3.0 lê o roteiro pela chave `MODELAGENS_DIR`. Roteiro publicado não se edita; a correção vai na revisão seguinte.
+
+O `migracoes/0.19.0_0.20.0.json` é retroativo: a 0.20.0 saiu sem roteiro, e ele foi escrito em 2026-12-12 como prova do motor.
+
 ---
 
 ## 1. Novos atributos em tabelas existentes
@@ -283,6 +297,76 @@ ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.0.0';
 ```
 
 Depois do incremento, rode de novo a extensão (`edgv_topo_20_extension.sql`): o `geocodigo` e os gatilhos percorrem as tabelas de `geometry_columns` e pegam as tabelas novas, e a seção 8 cria `carga_fonte`, `proveniencia_feicao` e o `UNIQUE` da completude. O incremento apaga as colunas de qualidade gravadas: numa base viva, leve-as antes para a importação do SAP 3.0.
+
+### 1.11 Rev 1.1.0 (2026-12-16): o modelo é só o DDL, sem extensão SQL
+
+A extensão `edgv_topo_20_extension.sql` deixa de existir (decisão do Chefe da DGEO, 2026-12-16). Numa base contínua versionada e editada pelo serviço do SAP 3.0, gatilho que altera a linha faria o estado gravado divergir do conferido, e o que a extensão guardava fora da feição é controle de produção, que mora no SAP. O banco da Topo 2.0 passa a ser só o `edgv_topo_20.sql` gerado do master.
+
+| O que sai | Onde passa a morar |
+|-----------|--------------------|
+| Gatilho `a_explode_geom` e função `explode_geom()` | O SAP 3.0 divide a geometria multiparte na carga e na edição, com o metadado de qualidade e a linhagem de cada parte corretos |
+| Gatilho `b_preserva_geocodigo` e função `preserva_geocodigo()` | A identidade é guardada pelo versionamento (o `geocodigo` é o `dsg_id`, imutável pela guarda do adaptador) |
+| Laço que acrescentava `geocodigo` | O próprio DDL: a chave `nome_identidade` do master faz o `mastergen.py` gerar `geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE` logo depois do `id`, em toda classe. O nome da restrição (`<tabela>_geocodigo_key`) é o mesmo |
+| `public.layer_styles` e função `estilo()` | `qgis.layer_styles` do banco do SAP 3.0; no clone em GeoPackage, a tabela nativa do QGIS |
+| `public.sap_local` | Tabela `sap_campo` dentro do GeoPackage de campo (SAP Operador 4.5.0) |
+| `public.aux_track_p` e a visão materializada `public.aux_track_l` | `campo.track` e `campo.track_ponto` do SAP 3.0 |
+| `edgv.carga_fonte` e `edgv.proveniencia_feicao` | `qualidade.carga` e `qualidade.proveniencia_feicao` do SAP 3.0, gravadas pela carga que o próprio SAP faz. Não há mais carregador de fora do SAP gravando no banco |
+| Classe `aux_completude_subfase_a`, o `UNIQUE (mi_25k, subfase)` e o domínio `nivel_completude` | Completude por MI e subfase no SAP 3.0, que já tem o domínio (`qualidade.nivel_completude`) e a regra de publicação |
+
+- **Nova classe `aux_grid_revisao_a`** (polígono; `rank`, `visited`, `atividade_id`, `unidade_trabalho_id`, `etapa_id`): a grade de revisão, que era `public.aux_grid_revisao_a` da extensão. No `public` e sem `geocodigo` ela nunca entrava no repositório versionado, e o SAP Operador a procura como classe do clone da atividade, filtrada por unidade de trabalho e etapa. Sai `data_atualizacao`, fato do histórico, como na 0.19.0.
+- **`hstore`** não é mais pedido pelo modelo: só o `explode_geom()` o usava.
+
+Roteiro: migracoes/1.0.0_1.1.0.json (1 passos destrutivos)
+
+#### Incremento
+
+Incremento sobre um banco 1.0.0 (só há bases de teste da Topo 2.0, e as linhas da completude não migram):
+
+```sql
+DO $$DECLARE r record;
+BEGIN
+    FOR r IN SELECT f_table_name FROM public.geometry_columns WHERE f_table_schema = 'edgv'
+    LOOP
+        EXECUTE 'DROP TRIGGER IF EXISTS a_explode_geom ON edgv.' || quote_ident(r.f_table_name);
+        EXECUTE 'DROP TRIGGER IF EXISTS b_preserva_geocodigo ON edgv.' || quote_ident(r.f_table_name);
+    END LOOP;
+END$$;
+DROP FUNCTION IF EXISTS public.explode_geom();
+DROP FUNCTION IF EXISTS public.preserva_geocodigo();
+DROP FUNCTION IF EXISTS public.estilo();
+DROP EXTENSION IF EXISTS hstore;
+
+DROP TABLE IF EXISTS public.layer_styles;
+DROP TABLE IF EXISTS public.sap_local;
+DROP MATERIALIZED VIEW IF EXISTS public.aux_track_l;
+DROP TABLE IF EXISTS public.aux_track_p;
+DROP TABLE IF EXISTS public.aux_grid_revisao_a;
+DROP TABLE IF EXISTS edgv.proveniencia_feicao;
+DROP TABLE IF EXISTS edgv.carga_fonte;
+DROP TABLE IF EXISTS edgv.aux_completude_subfase_a;
+DROP TABLE IF EXISTS dominios.nivel_completude;
+
+CREATE TABLE edgv.aux_grid_revisao_a(
+	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
+	 rank integer,
+	 visited boolean,
+	 atividade_id integer,
+	 unidade_trabalho_id integer,
+	 etapa_id integer,
+	 observacao varchar(255),
+	 geom geometry(MultiPolygon, 4674),
+	 CONSTRAINT aux_grid_revisao_a_pk PRIMARY KEY (id)
+	 WITH (FILLFACTOR = 80)
+);
+CREATE INDEX aux_grid_revisao_a_geom ON edgv.aux_grid_revisao_a USING gist (geom);
+ALTER TABLE edgv.aux_grid_revisao_a OWNER TO postgres;
+
+UPDATE public.db_metadata SET dbimplversion = '1.1.0';
+ALTER TABLE public.db_metadata ALTER COLUMN dbimplversion SET DEFAULT '1.1.0';
+```
+
+No banco 1.0.0 o `geocodigo` é a última coluna (a extensão o acrescentava depois da geometria) e no 1.1.0 vem logo depois do `id`; o nome, o tipo, o DEFAULT e a restrição são os mesmos.
 
 ## 2. Novas tabelas
 

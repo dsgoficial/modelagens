@@ -7,10 +7,10 @@ SET search_path TO pg_catalog,public,edgv,dominios;
 
 CREATE TABLE public.db_metadata(
 	 edgvversion varchar(50) NOT NULL DEFAULT 'EDGV Topo 2.0',
-	 dbimplversion varchar(50) NOT NULL DEFAULT '1.0.0',
+	 dbimplversion varchar(50) NOT NULL DEFAULT '1.1.0',
 	 CONSTRAINT edgvversioncheck CHECK (edgvversion = 'EDGV Topo 2.0')
 );
-INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Topo 2.0','1.0.0');
+INSERT INTO public.db_metadata (edgvversion, dbimplversion) VALUES ('EDGV Topo 2.0','1.1.0');
 
 CREATE TABLE dominios.sigla_uf (
 	 code smallint NOT NULL,
@@ -1474,24 +1474,9 @@ INSERT INTO dominios.tipo_delimitacao_fisica (code,code_name) VALUES (9999,'A SE
 
 ALTER TABLE dominios.tipo_delimitacao_fisica OWNER TO postgres;
 
-CREATE TABLE dominios.nivel_completude (
-	 code smallint NOT NULL,
-	 code_name text NOT NULL,
-	 CONSTRAINT nivel_completude_pk PRIMARY KEY (code)
-);
-
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (1,'Não verificada (1)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (2,'Ausência confirmada (2)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (3,'Verificada 1:250.000 (3)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (4,'Verificada 1:100.000 (4)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (5,'Verificada 1:50.000 (5)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (6,'Verificada 1:25.000 (6)');
-INSERT INTO dominios.nivel_completude (code,code_name) VALUES (9999,'A SER PREENCHIDO (9999)');
-
-ALTER TABLE dominios.nivel_completude OWNER TO postgres;
-
 CREATE TABLE edgv.cobter_area_edificada_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 assentamento_precario smallint NOT NULL,
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -1511,6 +1496,7 @@ ALTER TABLE edgv.cobter_area_edificada_a ALTER COLUMN assentamento_precario SET 
 
 CREATE TABLE edgv.cobter_massa_dagua_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 regime smallint NOT NULL,
@@ -1551,6 +1537,7 @@ ALTER TABLE edgv.cobter_massa_dagua_a ALTER COLUMN justificativa_txt SET DEFAULT
 
 CREATE TABLE edgv.cobter_vegetacao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -1570,6 +1557,7 @@ ALTER TABLE edgv.cobter_vegetacao_a ALTER COLUMN tipo SET DEFAULT 9999;
 
 CREATE TABLE edgv.constr_area_uso_especifico_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 visivel smallint NOT NULL,
@@ -1609,6 +1597,7 @@ ALTER TABLE edgv.constr_area_uso_especifico_a ALTER COLUMN justificativa_txt SET
 
 CREATE TABLE edgv.constr_deposito_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 tipo_exposicao smallint NOT NULL,
@@ -1691,6 +1680,7 @@ ALTER TABLE edgv.constr_deposito_a ALTER COLUMN exibir_linha_rotulo SET DEFAULT 
 
 CREATE TABLE edgv.constr_deposito_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 tipo_exposicao smallint NOT NULL,
@@ -1774,6 +1764,7 @@ ALTER TABLE edgv.constr_deposito_p ALTER COLUMN exibir_linha_rotulo SET DEFAULT 
 
 CREATE TABLE edgv.constr_edificacao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -1844,6 +1835,7 @@ ALTER TABLE edgv.constr_edificacao_a ALTER COLUMN exibir_linha_rotulo SET DEFAUL
 
 CREATE TABLE edgv.constr_edificacao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -1923,6 +1915,7 @@ ALTER TABLE edgv.constr_edificacao_p ALTER COLUMN suprimir_bandeira SET DEFAULT 
 
 CREATE TABLE edgv.constr_extracao_mineral_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 tipo_produto smallint NOT NULL,
@@ -1986,6 +1979,7 @@ ALTER TABLE edgv.constr_extracao_mineral_a ALTER COLUMN justificativa_txt SET DE
 
 CREATE TABLE edgv.constr_extracao_mineral_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 tipo_produto smallint NOT NULL,
@@ -2049,6 +2043,7 @@ ALTER TABLE edgv.constr_extracao_mineral_p ALTER COLUMN justificativa_txt SET DE
 
 CREATE TABLE edgv.constr_ocupacao_solo_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -2100,6 +2095,7 @@ ALTER TABLE edgv.constr_ocupacao_solo_a ALTER COLUMN justificativa_txt SET DEFAU
 
 CREATE TABLE edgv.constr_ocupacao_solo_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -2151,6 +2147,7 @@ ALTER TABLE edgv.constr_ocupacao_solo_l ALTER COLUMN justificativa_txt SET DEFAU
 
 CREATE TABLE edgv.constr_ocupacao_solo_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -2202,6 +2199,7 @@ ALTER TABLE edgv.constr_ocupacao_solo_p ALTER COLUMN justificativa_txt SET DEFAU
 
 CREATE TABLE edgv.elemnat_curva_nivel_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 cota integer NOT NULL,
 	 indice smallint NOT NULL,
 	 depressao smallint NOT NULL,
@@ -2247,6 +2245,7 @@ ALTER TABLE edgv.elemnat_curva_nivel_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.elemnat_elemento_fisiografico_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2290,6 +2289,7 @@ ALTER TABLE edgv.elemnat_elemento_fisiografico_a ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_elemento_fisiografico_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2333,6 +2333,7 @@ ALTER TABLE edgv.elemnat_elemento_fisiografico_l ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_elemento_fisiografico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2377,6 +2378,7 @@ ALTER TABLE edgv.elemnat_elemento_fisiografico_p ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_elemento_hidrografico_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2420,6 +2422,7 @@ ALTER TABLE edgv.elemnat_elemento_hidrografico_a ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_elemento_hidrografico_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2463,6 +2466,7 @@ ALTER TABLE edgv.elemnat_elemento_hidrografico_l ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_elemento_hidrografico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2507,6 +2511,7 @@ ALTER TABLE edgv.elemnat_elemento_hidrografico_p ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.elemnat_ilha_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2547,6 +2552,7 @@ ALTER TABLE edgv.elemnat_ilha_p ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.elemnat_ilha_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2587,6 +2593,7 @@ ALTER TABLE edgv.elemnat_ilha_a ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.elemnat_ponto_cotado_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 cota real NOT NULL,
 	 rank_zoom smallint,
 	 cota_comprovada smallint NOT NULL,
@@ -2650,6 +2657,7 @@ ALTER TABLE edgv.elemnat_ponto_cotado_p ALTER COLUMN suprimir_simbologia SET DEF
 
 CREATE TABLE edgv.elemnat_terreno_sujeito_inundacao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 visivel smallint NOT NULL,
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -2669,6 +2677,7 @@ ALTER TABLE edgv.elemnat_terreno_sujeito_inundacao_a ALTER COLUMN visivel SET DE
 
 CREATE TABLE edgv.elemnat_toponimo_fisiografico_natural_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2714,6 +2723,7 @@ ALTER TABLE edgv.elemnat_toponimo_fisiografico_natural_p ALTER COLUMN visivel SE
 
 CREATE TABLE edgv.elemnat_toponimo_fisiografico_natural_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -2749,6 +2759,7 @@ ALTER TABLE edgv.elemnat_toponimo_fisiografico_natural_l ALTER COLUMN visivel SE
 
 CREATE TABLE edgv.elemnat_trecho_drenagem_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_em_poligono smallint NOT NULL,
@@ -2859,6 +2870,7 @@ ALTER TABLE edgv.elemnat_trecho_drenagem_l ALTER COLUMN em_litigio SET DEFAULT 9
 
 CREATE TABLE edgv.elemnat_sumidouro_vertedouro_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 visivel smallint NOT NULL,
 	 simb_rot real,
@@ -2887,6 +2899,7 @@ ALTER TABLE edgv.elemnat_sumidouro_vertedouro_p ALTER COLUMN visivel SET DEFAULT
 
 CREATE TABLE edgv.infra_alteracao_fisiografica_antropica_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 sobreposto_transportes smallint NOT NULL,
@@ -2932,6 +2945,7 @@ ALTER TABLE edgv.infra_alteracao_fisiografica_antropica_l ALTER COLUMN exibir_la
 
 CREATE TABLE edgv.infra_barragem_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 material_construcao smallint NOT NULL,
@@ -2984,6 +2998,7 @@ ALTER TABLE edgv.infra_barragem_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_barragem_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 material_construcao smallint NOT NULL,
@@ -3035,6 +3050,7 @@ ALTER TABLE edgv.infra_barragem_a ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_elemento_energia_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 altitude real,
@@ -3089,6 +3105,7 @@ ALTER TABLE edgv.infra_elemento_energia_p ALTER COLUMN justificativa_txt SET DEF
 
 CREATE TABLE edgv.infra_elemento_energia_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 altitude real,
@@ -3132,6 +3149,7 @@ ALTER TABLE edgv.infra_elemento_energia_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_elemento_energia_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3183,6 +3201,7 @@ ALTER TABLE edgv.infra_elemento_energia_a ALTER COLUMN justificativa_txt SET DEF
 
 CREATE TABLE edgv.infra_elemento_infraestrutura_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3234,6 +3253,7 @@ ALTER TABLE edgv.infra_elemento_infraestrutura_a ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.infra_elemento_infraestrutura_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3285,6 +3305,7 @@ ALTER TABLE edgv.infra_elemento_infraestrutura_l ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.infra_elemento_infraestrutura_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3337,6 +3358,7 @@ ALTER TABLE edgv.infra_elemento_infraestrutura_p ALTER COLUMN visivel SET DEFAUL
 
 CREATE TABLE edgv.infra_elemento_viario_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 material_construcao smallint NOT NULL,
@@ -3451,6 +3473,7 @@ ALTER TABLE edgv.infra_elemento_viario_l ALTER COLUMN exibir_ponta_simbologia SE
 
 CREATE TABLE edgv.infra_ferrovia_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3606,6 +3629,7 @@ ALTER TABLE edgv.infra_ferrovia_l ALTER COLUMN em_litigio SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_mobilidade_urbana_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3642,6 +3666,7 @@ ALTER TABLE edgv.infra_mobilidade_urbana_l ALTER COLUMN visivel SET DEFAULT 9999
 
 CREATE TABLE edgv.infra_pista_pouso_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 revestimento smallint NOT NULL,
@@ -3722,6 +3747,7 @@ ALTER TABLE edgv.infra_pista_pouso_a ALTER COLUMN simb_ponto SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_pista_pouso_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 revestimento smallint NOT NULL,
@@ -3802,6 +3828,7 @@ ALTER TABLE edgv.infra_pista_pouso_l ALTER COLUMN simb_ponto SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_pista_pouso_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 revestimento smallint NOT NULL,
@@ -3875,6 +3902,7 @@ ALTER TABLE edgv.infra_pista_pouso_p ALTER COLUMN justificativa_txt SET DEFAULT 
 
 CREATE TABLE edgv.infra_travessia_hidroviaria_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 texto_edicao varchar(255),
@@ -3914,6 +3942,7 @@ ALTER TABLE edgv.infra_travessia_hidroviaria_l ALTER COLUMN visivel SET DEFAULT 
 
 CREATE TABLE edgv.infra_trecho_duto_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 situacao_fisica smallint NOT NULL,
@@ -3959,6 +3988,7 @@ ALTER TABLE edgv.infra_trecho_duto_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_trecho_hidroviario_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 calado_max_seca real,
 	 texto_edicao varchar(255),
@@ -3981,6 +4011,7 @@ ALTER TABLE edgv.infra_trecho_hidroviario_l ALTER COLUMN visivel SET DEFAULT 999
 
 CREATE TABLE edgv.infra_vala_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 em_galeria_bueiro smallint NOT NULL,
 	 visivel smallint NOT NULL,
@@ -4009,6 +4040,7 @@ ALTER TABLE edgv.infra_vala_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.infra_via_deslocamento_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 revestimento smallint NOT NULL,
@@ -4156,6 +4188,7 @@ ALTER TABLE edgv.infra_via_deslocamento_l ALTER COLUMN em_litigio SET DEFAULT 99
 
 CREATE TABLE edgv.llp_limite_especial_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -4204,6 +4237,7 @@ ALTER TABLE edgv.llp_limite_especial_a ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.llp_localidade_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 populacao integer,
@@ -4244,6 +4278,7 @@ ALTER TABLE edgv.llp_localidade_p ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.llp_localidade_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 populacao integer,
@@ -4284,6 +4319,7 @@ ALTER TABLE edgv.llp_localidade_a ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.llp_ponto_controle_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 cod_ponto varchar(255),
 	 tipo smallint NOT NULL,
 	 tipo_ref smallint NOT NULL,
@@ -4360,6 +4396,7 @@ ALTER TABLE edgv.llp_ponto_controle_p ALTER COLUMN justificativa_txt SET DEFAULT
 
 CREATE TABLE edgv.llp_area_sem_dados_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 label_x real,
 	 label_y real,
@@ -4383,6 +4420,7 @@ ALTER TABLE edgv.llp_area_sem_dados_a ALTER COLUMN justificativa_txt SET DEFAULT
 
 CREATE TABLE edgv.llp_limite_legal_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -4440,6 +4478,7 @@ ALTER TABLE edgv.llp_limite_legal_l ALTER COLUMN em_litigio SET DEFAULT 9999;
 
 CREATE TABLE edgv.llp_limite_legal_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -4477,6 +4516,7 @@ ALTER TABLE edgv.llp_limite_legal_a ALTER COLUMN geometria_aproximada SET DEFAUL
 
 CREATE TABLE edgv.infra_obstaculo_vertical_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 altitude real,
 	 altura real,
@@ -4516,6 +4556,7 @@ ALTER TABLE edgv.infra_obstaculo_vertical_p ALTER COLUMN exibir_linha_rotulo SET
 
 CREATE TABLE edgv.llp_delimitacao_fisica_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 material_construcao smallint NOT NULL,
 	 visivel smallint NOT NULL,
@@ -4583,6 +4624,7 @@ ALTER TABLE edgv.llp_delimitacao_fisica_l ALTER COLUMN em_litigio SET DEFAULT 99
 
 CREATE TABLE edgv.elemnat_curva_batimetrica_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 profundidade integer,
 	 indice smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -4620,6 +4662,7 @@ ALTER TABLE edgv.elemnat_curva_batimetrica_l ALTER COLUMN visivel SET DEFAULT 99
 
 CREATE TABLE edgv.elemnat_ponto_cotado_batimetrico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 profundidade real,
 	 geometria_aproximada smallint NOT NULL,
 	 visivel smallint NOT NULL,
@@ -4649,6 +4692,7 @@ ALTER TABLE edgv.elemnat_ponto_cotado_batimetrico_p ALTER COLUMN visivel SET DEF
 
 CREATE TABLE edgv.edicao_limite_especial_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -4701,6 +4745,7 @@ ALTER TABLE edgv.edicao_limite_especial_l ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.centroide_area_sem_dados_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
 	 CONSTRAINT centroide_area_sem_dados_p_pk PRIMARY KEY (id)
@@ -4712,6 +4757,7 @@ ALTER TABLE edgv.centroide_area_sem_dados_p OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_area_sem_dados_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT delimitador_area_sem_dados_l_pk PRIMARY KEY (id)
@@ -4723,6 +4769,7 @@ ALTER TABLE edgv.delimitador_area_sem_dados_l OWNER TO postgres;
 
 CREATE TABLE edgv.aux_observacao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -4735,6 +4782,7 @@ ALTER TABLE edgv.aux_observacao_a OWNER TO postgres;
 
 CREATE TABLE edgv.aux_observacao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
@@ -4747,6 +4795,7 @@ ALTER TABLE edgv.aux_observacao_l OWNER TO postgres;
 
 CREATE TABLE edgv.aux_observacao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
@@ -4759,6 +4808,7 @@ ALTER TABLE edgv.aux_observacao_p OWNER TO postgres;
 
 CREATE TABLE edgv.aux_revisao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 subfase_id integer,
 	 corrigido smallint NOT NULL,
@@ -4781,6 +4831,7 @@ ALTER TABLE edgv.aux_revisao_a ALTER COLUMN corrigido SET DEFAULT 9999;
 
 CREATE TABLE edgv.aux_revisao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 subfase_id integer,
 	 corrigido smallint NOT NULL,
@@ -4803,6 +4854,7 @@ ALTER TABLE edgv.aux_revisao_l ALTER COLUMN corrigido SET DEFAULT 9999;
 
 CREATE TABLE edgv.aux_revisao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 subfase_id integer,
 	 corrigido smallint NOT NULL,
@@ -4825,6 +4877,7 @@ ALTER TABLE edgv.aux_revisao_p ALTER COLUMN corrigido SET DEFAULT 9999;
 
 CREATE TABLE edgv.aux_reambulacao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -4837,6 +4890,7 @@ ALTER TABLE edgv.aux_reambulacao_a OWNER TO postgres;
 
 CREATE TABLE edgv.aux_reambulacao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
@@ -4849,6 +4903,7 @@ ALTER TABLE edgv.aux_reambulacao_l OWNER TO postgres;
 
 CREATE TABLE edgv.aux_reambulacao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 descricao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
@@ -4861,6 +4916,7 @@ ALTER TABLE edgv.aux_reambulacao_p OWNER TO postgres;
 
 CREATE TABLE edgv.aux_moldura_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 mi varchar(255),
 	 inom varchar(255),
@@ -4875,6 +4931,7 @@ ALTER TABLE edgv.aux_moldura_a OWNER TO postgres;
 
 CREATE TABLE edgv.aux_moldura_area_continua_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
@@ -4887,6 +4944,7 @@ ALTER TABLE edgv.aux_moldura_area_continua_a OWNER TO postgres;
 
 CREATE TABLE edgv.aux_elemento_viario_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 nome varchar(255),
 	 material_construcao smallint,
@@ -4931,6 +4989,7 @@ ALTER TABLE edgv.aux_elemento_viario_p ALTER COLUMN absorvido SET DEFAULT 9999;
 
 CREATE TABLE edgv.edicao_grid_edicao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo_grid varchar(255),
 	 direcao varchar(255),
 	 observacao varchar(255),
@@ -4944,6 +5003,7 @@ ALTER TABLE edgv.edicao_grid_edicao_l OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_grid_numerico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 numero varchar(255),
 	 direcao varchar(255),
 	 observacao varchar(255),
@@ -4957,6 +5017,7 @@ ALTER TABLE edgv.edicao_grid_numerico_p OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_articulacao_imagem_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome_sensor varchar(255),
 	 nome_abrev_sensor varchar(255),
 	 data varchar(255),
@@ -4976,6 +5037,7 @@ ALTER TABLE edgv.edicao_articulacao_imagem_a OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_vegetacao_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT delimitador_vegetacao_l_pk PRIMARY KEY (id)
@@ -4987,6 +5049,7 @@ ALTER TABLE edgv.delimitador_vegetacao_l OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_massa_dagua_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 limite_legal smallint NOT NULL,
 	 limite_especial smallint NOT NULL,
 	 em_litigio smallint NOT NULL,
@@ -5026,6 +5089,7 @@ ALTER TABLE edgv.delimitador_massa_dagua_l ALTER COLUMN em_litigio SET DEFAULT 9
 
 CREATE TABLE edgv.delimitador_area_edificada_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT delimitador_area_edificada_l_pk PRIMARY KEY (id)
@@ -5037,6 +5101,7 @@ ALTER TABLE edgv.delimitador_area_edificada_l OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_elemento_hidrografico_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT delimitador_elemento_hidrografico_l_pk PRIMARY KEY (id)
@@ -5048,6 +5113,7 @@ ALTER TABLE edgv.delimitador_elemento_hidrografico_l OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_limite_especial_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
 	 CONSTRAINT delimitador_limite_especial_l_pk PRIMARY KEY (id)
@@ -5059,6 +5125,7 @@ ALTER TABLE edgv.delimitador_limite_especial_l OWNER TO postgres;
 
 CREATE TABLE edgv.delimitador_limite_legal_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 em_litigio smallint NOT NULL,
 	 observacao varchar(255),
@@ -5090,6 +5157,7 @@ ALTER TABLE edgv.delimitador_limite_legal_l ALTER COLUMN em_litigio SET DEFAULT 
 
 CREATE TABLE edgv.centroide_vegetacao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 sujeito_inundacao smallint NOT NULL,
 	 observacao varchar(255),
@@ -5117,6 +5185,7 @@ ALTER TABLE edgv.centroide_vegetacao_p ALTER COLUMN sujeito_inundacao SET DEFAUL
 
 CREATE TABLE edgv.centroide_massa_dagua_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 regime smallint NOT NULL,
@@ -5145,6 +5214,7 @@ ALTER TABLE edgv.centroide_massa_dagua_p ALTER COLUMN regime SET DEFAULT 9999;
 
 CREATE TABLE edgv.centroide_area_edificada_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 assentamento_precario smallint NOT NULL,
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
@@ -5164,6 +5234,7 @@ ALTER TABLE edgv.centroide_area_edificada_p ALTER COLUMN assentamento_precario S
 
 CREATE TABLE edgv.centroide_ilha_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 observacao varchar(255),
@@ -5184,6 +5255,7 @@ ALTER TABLE edgv.centroide_ilha_p ALTER COLUMN tipo SET DEFAULT 9999;
 
 CREATE TABLE edgv.centroide_elemento_hidrografico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 observacao varchar(255),
@@ -5208,6 +5280,7 @@ ALTER TABLE edgv.centroide_elemento_hidrografico_p ALTER COLUMN tipo SET DEFAULT
 
 CREATE TABLE edgv.centroide_limite_especial_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -5236,6 +5309,7 @@ ALTER TABLE edgv.centroide_limite_especial_p ALTER COLUMN geometria_aproximada S
 
 CREATE TABLE edgv.centroide_limite_legal_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 nome varchar(255),
 	 tipo smallint NOT NULL,
 	 geometria_aproximada smallint NOT NULL,
@@ -5273,6 +5347,7 @@ ALTER TABLE edgv.centroide_limite_legal_p ALTER COLUMN geometria_aproximada SET 
 
 CREATE TABLE edgv.edicao_texto_generico_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 label_x real,
 	 label_y real,
@@ -5303,6 +5378,7 @@ ALTER TABLE edgv.edicao_texto_generico_p ALTER COLUMN justificativa_txt SET DEFA
 
 CREATE TABLE edgv.edicao_texto_generico_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 estilo_fonte varchar(255),
 	 tamanho_txt real,
@@ -5323,6 +5399,7 @@ ALTER TABLE edgv.edicao_texto_generico_l OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_simb_cota_mestra_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
@@ -5335,6 +5412,7 @@ ALTER TABLE edgv.edicao_simb_cota_mestra_l OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_simb_torre_energia_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 simb_rot real,
 	 visivel smallint NOT NULL,
 	 observacao varchar(255),
@@ -5355,6 +5433,7 @@ ALTER TABLE edgv.edicao_simb_torre_energia_p ALTER COLUMN visivel SET DEFAULT 99
 
 CREATE TABLE edgv.edicao_identificador_trecho_rod_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 sigla varchar(255),
 	 tipo smallint NOT NULL,
 	 jurisdicao smallint NOT NULL,
@@ -5395,6 +5474,7 @@ ALTER TABLE edgv.edicao_identificador_trecho_rod_p ALTER COLUMN visivel SET DEFA
 
 CREATE TABLE edgv.edicao_simb_vegetacao_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 texto_edicao varchar(255),
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
@@ -5407,6 +5487,7 @@ ALTER TABLE edgv.edicao_simb_vegetacao_p OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_simb_direcao_corrente_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 simb_rot real,
 	 observacao varchar(255),
 	 geom geometry(MultiPoint, 4674),
@@ -5419,6 +5500,7 @@ ALTER TABLE edgv.edicao_simb_direcao_corrente_p OWNER TO postgres;
 
 CREATE TABLE edgv.edicao_simb_area_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 simb_rot real,
 	 observacao varchar(255),
@@ -5439,6 +5521,7 @@ ALTER TABLE edgv.edicao_simb_area_p ALTER COLUMN tipo SET DEFAULT 9999;
 
 CREATE TABLE edgv.edicao_borda_elemento_hidrografico_l(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 observacao varchar(255),
 	 geom geometry(MultiLinestring, 4674),
@@ -5458,6 +5541,7 @@ ALTER TABLE edgv.edicao_borda_elemento_hidrografico_l ALTER COLUMN tipo SET DEFA
 
 CREATE TABLE edgv.edicao_ponto_mudanca_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 simb_rot real,
 	 desloc real,
 	 visivel smallint NOT NULL,
@@ -5479,6 +5563,7 @@ ALTER TABLE edgv.edicao_ponto_mudanca_p ALTER COLUMN visivel SET DEFAULT 9999;
 
 CREATE TABLE edgv.aux_pista_pouso_p(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
 	 tipo smallint NOT NULL,
 	 nome varchar(255),
 	 revestimento smallint,
@@ -5532,23 +5617,19 @@ ALTER TABLE edgv.aux_pista_pouso_p
 
 ALTER TABLE edgv.aux_pista_pouso_p ALTER COLUMN absorvido SET DEFAULT 9999;
 
-CREATE TABLE edgv.aux_completude_subfase_a(
+CREATE TABLE edgv.aux_grid_revisao_a(
 	 id uuid NOT NULL DEFAULT uuid_generate_v4(),
-	 mi_25k varchar(20) NOT NULL,
-	 subfase varchar(60) NOT NULL,
-	 nivel_completude smallint NOT NULL,
+	 geocodigo uuid NOT NULL DEFAULT uuid_generate_v4() UNIQUE,
+	 rank integer,
+	 visited boolean,
+	 atividade_id integer,
+	 unidade_trabalho_id integer,
+	 etapa_id integer,
 	 observacao varchar(255),
 	 geom geometry(MultiPolygon, 4674),
-	 CONSTRAINT aux_completude_subfase_a_pk PRIMARY KEY (id)
+	 CONSTRAINT aux_grid_revisao_a_pk PRIMARY KEY (id)
 	 WITH (FILLFACTOR = 80)
 );
-CREATE INDEX aux_completude_subfase_a_geom ON edgv.aux_completude_subfase_a USING gist (geom);
+CREATE INDEX aux_grid_revisao_a_geom ON edgv.aux_grid_revisao_a USING gist (geom);
 
-ALTER TABLE edgv.aux_completude_subfase_a OWNER TO postgres;
-
-ALTER TABLE edgv.aux_completude_subfase_a
-	 ADD CONSTRAINT aux_completude_subfase_a_nivel_completude_fk FOREIGN KEY (nivel_completude)
-	 REFERENCES dominios.nivel_completude (code) MATCH FULL
-	 ON UPDATE NO ACTION ON DELETE NO ACTION;
-
-ALTER TABLE edgv.aux_completude_subfase_a ALTER COLUMN nivel_completude SET DEFAULT 9999;
+ALTER TABLE edgv.aux_grid_revisao_a OWNER TO postgres;

@@ -1,0 +1,27 @@
+{
+  "format": "dsg-migration/1",
+  "model": "EDGV Topo 2.0",
+  "from": {
+    "version": "1.0.0",
+    "master_sha256": "2d821552b50ef28c7a031ade7cb064b28c66b9456118dfd1b76137e193479fda",
+    "commit": "27c652c"
+  },
+  "to": {
+    "version": "1.1.0",
+    "master_sha256": "44fda4fa9ef03f1fd43e096af2640b97c8f287cb88d5685cdf950056405a0f24"
+  },
+  "author": "dinizime",
+  "generated_by": "gerar_roteiro.py",
+  "steps": [
+    {
+      "op": "retire_class",
+      "class": "edgv.aux_completude_subfase_a",
+      "disposition": "deprecate",
+      "reason": "A completude por MI e subfase passa a ser fato do SAP 3.0, que já tem o domínio e a regra de publicação: deixa de ser classe da base (decisão do Chefe da DGEO, 2026-12-16).",
+      "loss": {
+        "accept": true,
+        "reason": "As linhas da classe não migram para o SAP por este roteiro: a Topo 2.0 só tem bases de teste, e a completude se registra de novo no SAP 3.0."
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "modelo": "EDGV Topo 2.0",
-  "versao": "1.0.0",
+  "versao": "1.1.0",
   "schema_dados": "edgv",
   "schema_dominios": "dominios",
   "a_ser_preenchido": {
@@ -19,6 +19,7 @@
   "fill_factor": 80,
   "nome_geom": "geom",
   "nome_id": "id",
+  "nome_identidade": "geocodigo",
   "geom_suffix": {
     "MultiPoint": "_p",
     "MultiLinestring": "_l",
@@ -4740,41 +4741,6 @@
           "code": 2,
           "value": "Muro",
           "descricao": "Divisa maciça de alvenaria, concreto ou material similar, que veda a passagem e a visão, ao contrário da cerca vazada."
-        }
-      ]
-    },
-    {
-      "nome": "nivel_completude",
-      "valores": [
-        {
-          "code": 1,
-          "value": "Não verificada",
-          "descricao": "A completude da classe na MI ainda não foi verificada pela subfase."
-        },
-        {
-          "code": 2,
-          "value": "Ausência confirmada",
-          "descricao": "Verificou-se que a classe não ocorre na MI; vale como completa para toda escala."
-        },
-        {
-          "code": 3,
-          "value": "Verificada 1:250.000",
-          "descricao": "Completa até o detalhe da escala 1:250.000."
-        },
-        {
-          "code": 4,
-          "value": "Verificada 1:100.000",
-          "descricao": "Completa até o detalhe da escala 1:100.000 (inclui 1:250.000)."
-        },
-        {
-          "code": 5,
-          "value": "Verificada 1:50.000",
-          "descricao": "Completa até o detalhe da escala 1:50.000 (inclui as menores)."
-        },
-        {
-          "code": 6,
-          "value": "Verificada 1:25.000",
-          "descricao": "Completa até o detalhe da escala 1:25.000 (inclui as menores)."
         }
       ]
     }
@@ -9537,33 +9503,44 @@
       "descricao": "Classe auxiliar que absorve a pista de pouso modelada como PONTO pela fonte externa. Na Topo 2.0 a pista e linha ou area, e infra_pista_pouso_p so admite tipo=11 (Heliponto). Estagio intermediario e fila de trabalho, nao destino final."
     },
     {
-      "nome": "completude_subfase",
+      "nome": "grid_revisao",
       "categoria": "aux",
       "primitivas": [
         "MultiPolygon"
       ],
       "atributos": [
         {
-          "nome": "mi_25k",
-          "tipo": "varchar(20)",
-          "cardinalidade": "1..1",
-          "descricao": "MI da folha 1:25.000 cuja moldura é a geometria."
+          "nome": "rank",
+          "tipo": "integer",
+          "cardinalidade": "0..1",
+          "descricao": "Ordem de visita da célula na revisão."
         },
         {
-          "nome": "subfase",
-          "tipo": "varchar(60)",
-          "cardinalidade": "1..1",
-          "descricao": "Subfase da linha de produção que verificou a completude."
+          "nome": "visited",
+          "tipo": "boolean",
+          "cardinalidade": "0..1",
+          "descricao": "Verdadeiro quando o revisor já passou pela célula."
         },
         {
-          "nome": "nivel_completude",
-          "tipo": "smallint",
-          "cardinalidade": "1..1",
-          "mapa_valor": "nivel_completude",
-          "descricao": "Até que escala a subfase verificou que a classe está completa na MI (cumulativo)."
+          "nome": "atividade_id",
+          "tipo": "integer",
+          "cardinalidade": "0..1",
+          "descricao": "Atividade do SAP 3.0 que gerou a grade."
+        },
+        {
+          "nome": "unidade_trabalho_id",
+          "tipo": "integer",
+          "cardinalidade": "0..1",
+          "descricao": "Unidade de trabalho do SAP 3.0 que a grade cobre."
+        },
+        {
+          "nome": "etapa_id",
+          "tipo": "integer",
+          "cardinalidade": "0..1",
+          "descricao": "Etapa do SAP 3.0 em que a revisão acontece."
         }
       ],
-      "descricao": "Completude por subfase na MI 1:25.000 (Apêndice F.2.3 do RT 08/2026): a moldura da folha e o nível até o qual a subfase verificou que o conteúdo está completo. Uma linha por MI e subfase (unicidade na extensão)."
+      "descricao": "Grade de revisão: as células que o revisor percorre numa unidade de trabalho, com a ordem e a marca de visitada. Criada pela ferramenta de revisão do DSGTools e lida pelo SAP Operador, filtrada por unidade de trabalho e etapa."
     }
   ]
 }
