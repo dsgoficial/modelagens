@@ -366,49 +366,13 @@ Notas:
 - O formato antigo (`mapping_file` + `direction` no topo) continua valendo e
   equivale a um pipeline de um unico estagio.
 
-### 9. Proveniência da carga (destino EDGV Topo 2.0)
+### 9. Blocos que saíram da config
 
-Na EDGV Topo 2.0 1.0.0 a feição não guarda qualidade nem linhagem. Quem carrega
-uma fonte externa declara, no último estágio, o bloco `proveniencia`, e o
-conversor grava, depois das feições:
-
-- uma linha em `edgv.carga_fonte` (a carga: `fonte`, `nome`, `data_referencia`,
-  `escala_denominador`, `acuracia_planimetrica`, `acuracia_altimetrica`,
-  `validacao`, `confirmacao_geometria`, `confirmacao_atributos`, `licenca`;
-  os níveis são códigos do domínio do SAP 3.0, e nulo quer dizer que a carga
-  não afirma);
-- uma linha em `edgv.proveniencia_feicao` por feição gravada (classe,
-  `geocodigo`, carga, `id_externo` = `<prefixo_id_externo><tabela de
-  origem>:<valor de id_externo_coluna>` e o registro de origem inteiro em
-  `atributos_originais`).
-
-```json
-"stages": [
-  {
-    "mapping_file": "../../../edgv_300_topo/2_0/conversao/conversao_pg-edgv300topo14_pg-edgv-topo20.json",
-    "direction": "A=>B",
-    "proveniencia": {
-      "fonte": "DSG/1º CGEO - Carta Topográfica 1:50.000",
-      "data_referencia": "2024-12-15",
-      "escala_denominador": 50000,
-      "acuracia_planimetrica": 25.0,
-      "validacao": 4,
-      "confirmacao_geometria": 3,
-      "confirmacao_atributos": 4
-    }
-  }
-]
-```
-
-Regras: só o último estágio declara `proveniencia`; o destino tem de ser
-PostGIS com a extensão 1.0.0 aplicada (senão o conversor para antes de gravar);
-não vale em `batch_clip`. Cada feição de saída ganha um `geocodigo` gerado pelo
-conversor (ou o que já veio da origem, numa conversão Topo 2.0 para Topo 2.0),
-e a linha de proveniência só é gravada se a feição existe no destino: a
-recusada pelo banco, ou a multiparte que o gatilho `explode_geom` dividiu (caso
-da agregação), conta como erro `PROVENIENCIA_SEM_FEICAO` no relatório. Com
-`--se-existir replace`, a proveniência das classes esvaziadas sai junto.
-O antigo bloco `quality_metadata` é recusado com mensagem que aponta para este.
+`quality_metadata` (colunas de qualidade em cada feição, que a EDGV Topo 2.0
+1.0.0 tirou) e `proveniencia` (a carga e a proveniência de cada feição em
+`edgv.carga_fonte` e `edgv.proveniencia_feicao`, tabelas que a EDGV Topo 2.0
+1.1.0 tirou) não existem mais. A config que ainda traga um deles, no topo ou
+num estágio, é recusada antes de ler feição, com o lugar do bloco e o motivo.
 
 ## O que editar nos configs
 

@@ -85,7 +85,7 @@ def _normalize_stages(config: dict) -> list:
     """Normaliza a config para sempre expor uma lista `stages`.
 
     Aceita dois formatos:
-    - Encadeado: `stages: [{mapping_file, direction, proveniencia?}, ...]`.
+    - Encadeado: `stages: [{mapping_file, direction}, ...]`.
     - Legado (um estágio): `mapping_file` + `direction` no topo, que vira
       `stages` de um item. Mantém retrocompatibilidade total.
 
@@ -93,12 +93,8 @@ def _normalize_stages(config: dict) -> list:
     `batch_clip`/`segment_clip` e `options.reproject_to` valem só na escrita
     final (último estágio). Estágios intermediários transformam em memória.
     """
-    _recusar_quality_metadata(config)
+    _recusar_chaves_extintas(config)
     if "stages" in config:
-        if config.get("proveniencia") is not None:
-            raise ValueError(
-                "Com 'stages', declare 'proveniencia' no último estágio, não no topo"
-            )
         if config.get("mapping_file") is not None or config.get("direction") is not None:
             raise ValueError(
                 "Use 'stages' OU 'mapping_file'+'direction' no topo, não os dois"
@@ -110,56 +106,50 @@ def _normalize_stages(config: dict) -> list:
         stages = [{
             "mapping_file": config.get("mapping_file"),
             "direction": config.get("direction"),
-            "proveniencia": config.get("proveniencia"),
         }]
 
     config["stages"] = stages
     return stages
 
 
-def _recusar_quality_metadata(config: dict):
-    """`quality_metadata` gravava colunas de qualidade em cada feição, e a EDGV
-    Topo 2.0 1.0.0 não as tem mais. Ignorá-lo em silêncio perderia a
-    proveniência da carga; por isso a recusa explícita, com o caminho."""
-    onde = []
-    if "quality_metadata" in config:
-        onde.append("topo")
-    for i, stage in enumerate(config.get("stages") or []):
-        if isinstance(stage, dict) and "quality_metadata" in stage:
-            onde.append(f"estágio {i}")
-    if onde:
-        raise ValueError(
-            "'quality_metadata' saiu na EDGV Topo 2.0 1.0.0 (a feição não guarda "
-            f"mais qualidade), e aparece em: {', '.join(onde)}. Troque por "
-            "'proveniencia' no último estágio: a carga vai para edgv.carga_fonte "
-            "(fonte, data_referencia, escala_denominador, acuracia_planimetrica, "
-            "validacao, confirmacao_geometria, confirmacao_atributos, licenca) e "
-            "cada feição para edgv.proveniencia_feicao. Veja o README do conversor."
-        )
+# Blocos que o conversor já aceitou e não aceita mais, com o porquê. O schema
+# também os recusa (chave desconhecida, `additionalProperties: false`), mas a
+# validação dele é opcional (sem `jsonschema` ela é pulada) e a mensagem dele não
+# diz o motivo; por isso a recusa explícita aqui, antes de tudo.
+_CHAVES_EXTINTAS = {
+    "quality_metadata": (
+        "gravava colunas de qualidade em cada feição, e a EDGV Topo 2.0 1.0.0 "
+        "não as tem mais (a feição não guarda qualidade)"
+    ),
+    "proveniencia": (
+        "gravava a carga e a proveniência de cada feição em edgv.carga_fonte e "
+        "edgv.proveniencia_feicao, tabelas que a EDGV Topo 2.0 1.1.0 não tem "
+        "mais; o conversor não grava proveniência"
+    ),
+}
+
+
+def _recusar_chaves_extintas(config: dict):
+    """Recusa, com o caminho e o motivo, bloco que saiu do conversor. Ignorá-lo
+    em silêncio faria quem escreveu a config acreditar que ele foi gravado."""
+    for chave, motivo in _CHAVES_EXTINTAS.items():
+        onde = []
+        if chave in config:
+            onde.append("topo")
+        for i, stage in enumerate(config.get("stages") or []):
+            if isinstance(stage, dict) and chave in stage:
+                onde.append(f"estágio {i}")
+        if onde:
+            raise ValueError(
+                f"'{chave}' saiu do conversor ({motivo}), e aparece em: "
+                f"{', '.join(onde)}. Retire o bloco da config."
+            )
 
 
 def _validate_stages(stages: list, config: dict, config_dir: str):
     for i, stage in enumerate(stages):
         if not isinstance(stage, dict):
             raise ValueError(f"Estágio {i} deve ser um objeto JSON")
-
-        if stage.get("proveniencia") is not None:
-            if i != len(stages) - 1:
-                raise ValueError(
-                    f"'proveniencia' no estágio {i}: só o último estágio escreve no "
-                    "destino, então só ele pode declarar a carga"
-                )
-            if config["destination"]["type"] != "postgis":
-                raise ValueError(
-                    "'proveniencia' exige destino postgis com a extensão da EDGV "
-                    "Topo 2.0 (tabelas edgv.carga_fonte e edgv.proveniencia_feicao)"
-                )
-            if "batch_clip" in config:
-                raise ValueError("'proveniencia' não vale no modo batch_clip (destino shapefile)")
-            if not stage["proveniencia"].get("fonte"):
-                raise ValueError("'proveniencia' exige 'fonte'")
-            if not stage.get("mapping_file"):
-                raise ValueError("'proveniencia' exige estágio com 'mapping_file' (passthrough não a grava)")
 
         mapping_file = stage.get("mapping_file")
         if mapping_file:

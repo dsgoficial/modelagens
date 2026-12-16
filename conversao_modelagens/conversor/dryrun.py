@@ -219,7 +219,6 @@ def montar_plano(config: dict, config_path: str, se_existir: str) -> dict:
                     os.path.basename(s["mapping_file"]) if s.get("mapping_file") else None
                 ),
                 "direction": s.get("direction"),
-                "proveniencia": (s.get("proveniencia") or {}).get("fonte"),
             }
             for s in config["stages"]
         ],
@@ -344,8 +343,6 @@ def imprimir_plano(plano: dict):
     print(f"Estágios: {len(plano['estagios'])}")
     for i, e in enumerate(plano["estagios"], 1):
         rotulo = f"{e['mapping_file']} ({e['direction']})" if e["mapping_file"] else "passthrough"
-        if e["proveniencia"]:
-            rotulo += f" + proveniência da carga ({e['proveniencia']})"
         print(f"  {i}. {rotulo}")
 
     origem = plano["origem"]
